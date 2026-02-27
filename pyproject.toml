@@ -1,0 +1,22 @@
+[project]
+name = "placement-portal-application-v2"
+version = "0.1.0"
+description = "Placement Portal Application V2 backend foundation for MAD-II."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "Flask>=3.1.0,<4",
+  "Flask-SQLAlchemy>=3.1.1,<4",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3.5,<9",
+  "ruff>=0.11.0,<1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv]
+package = false
