@@ -1,10 +1,15 @@
 from pathlib import Path
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 
+from api.admin import admin_api
+from api.auth import auth_api
+from api.company import company_api
 from api.main import main_api
+from api.student import student_api
 from config import Config
 from extensions import db
+from services.auth import load_current_user
 from services.bootstrap import bootstrap_database, register_cli_commands
 
 
@@ -15,6 +20,7 @@ def create_app(config_object=Config):
     ensure_database_parent_dir(app.config["SQLALCHEMY_DATABASE_URI"])
 
     db.init_app(app)
+    app.before_request(load_current_user)
 
     register_blueprints(app)
     register_error_handlers(app)
@@ -28,7 +34,20 @@ def create_app(config_object=Config):
 
 
 def register_blueprints(app) -> None:
+    @app.get("/")
+    def index():
+        return render_template(
+            "index.html",
+            app_name=app.config["APP_NAME"],
+            admin_email=app.config["ADMIN_EMAIL"],
+            admin_password=app.config["ADMIN_PASSWORD"],
+        )
+
     app.register_blueprint(main_api)
+    app.register_blueprint(auth_api)
+    app.register_blueprint(admin_api)
+    app.register_blueprint(company_api)
+    app.register_blueprint(student_api)
 
 
 def register_error_handlers(app) -> None:

@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ app_name }}</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr"
+      crossorigin="anonymous"
+    >
+  </head>
+  <body class="bg-light">
+    <div id="app" class="container py-4">
+      <div class="row justify-content-center">
+        <div class="col-lg-10">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <h1 class="h3 mb-1">[[ appName ]]</h1>
+              <p class="text-secondary mb-0">Flask API + Vue entry shell for auth and role routing.</p>
+            </div>
+            <button
+              v-if="currentUser"
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              @click="logout"
+            >
+              Logout
+            </button>
+          </div>
+
+          <div v-if="flash.message" class="alert" :class="flash.typeClass">[[ flash.message ]]</div>
+
+          <div v-if="view === 'login'" class="card shadow-sm border-0">
+            <div class="card-body p-4">
+              <div class="row g-4">
+                <div class="col-md-6">
+                  <h2 class="h5">Login</h2>
+                  <div class="mb-3">
+                    <label class="form-label">Role</label>
+                    <select class="form-select" v-model="loginForm.role">
+                      <option value="admin">Admin</option>
+                      <option value="company">Company</option>
+                      <option value="student">Student</option>
+                    </select>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input v-model="loginForm.email" type="email" class="form-control">
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input v-model="loginForm.password" type="password" class="form-control">
+                  </div>
+                  <button type="button" class="btn btn-primary" @click="login">Login</button>
+                </div>
+                <div class="col-md-6">
+                  <h2 class="h5">Quick Entry Notes</h2>
+                  <div class="small text-secondary mb-3">
+                    Pre-seeded admin credentials for local demo:
+                  </div>
+                  <div class="small">
+                    <div><code>{{ admin_email }}</code></div>
+                    <div><code>{{ admin_password }}</code></div>
+                  </div>
+                  <hr>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm" @click="goTo('register-student')">
+                      Student Registration
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" @click="goTo('register-company')">
+                      Company Registration
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="view === 'register-student'" class="card shadow-sm border-0">
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Student Registration</h2>
+                <button type="button" class="btn btn-link btn-sm" @click="goTo('login')">Back</button>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Full Name</label>
+                  <input v-model="studentForm.full_name" type="text" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Student ID</label>
+                  <input v-model="studentForm.student_identifier" type="text" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Email</label>
+                  <input v-model="studentForm.email" type="email" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Phone</label>
+                  <input v-model="studentForm.phone" type="text" class="form-control">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Department</label>
+                  <input v-model="studentForm.department" type="text" class="form-control">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Program</label>
+                  <input v-model="studentForm.program" type="text" class="form-control">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Graduation Year</label>
+                  <input v-model="studentForm.graduation_year" type="number" class="form-control">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">CGPA</label>
+                  <input v-model="studentForm.cgpa" type="text" class="form-control">
+                </div>
+                <div class="col-md-8">
+                  <label class="form-label">Skills</label>
+                  <input v-model="studentForm.skills" type="text" class="form-control">
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Experience Summary</label>
+                  <textarea v-model="studentForm.experience_summary" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Password</label>
+                  <input v-model="studentForm.password" type="password" class="form-control">
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary mt-3" @click="registerStudent">
+                Create Student Account
+              </button>
+            </div>
+          </div>
+
+          <div v-else-if="view === 'register-company'" class="card shadow-sm border-0">
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Company Registration</h2>
+                <button type="button" class="btn btn-link btn-sm" @click="goTo('login')">Back</button>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Company Name</label>
+                  <input v-model="companyForm.company_name" type="text" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Email</label>
+                  <input v-model="companyForm.email" type="email" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Phone</label>
+                  <input v-model="companyForm.phone" type="text" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Industry</label>
+                  <input v-model="companyForm.industry" type="text" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Location</label>
+                  <input v-model="companyForm.location" type="text" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Website</label>
+                  <input v-model="companyForm.website" type="text" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">HR Contact Name</label>
+                  <input v-model="companyForm.hr_contact_name" type="text" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">HR Contact Email</label>
+                  <input v-model="companyForm.hr_contact_email" type="email" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">HR Contact Phone</label>
+                  <input v-model="companyForm.hr_contact_phone" type="text" class="form-control">
+                </div>
+                <div class="col-12">
+                  <label class="form-label">About Company</label>
+                  <textarea v-model="companyForm.about_company" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Password</label>
+                  <input v-model="companyForm.password" type="password" class="form-control">
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary mt-3" @click="registerCompany">
+                Create Company Account
+              </button>
+            </div>
+          </div>
+
+          <div v-else-if="view === 'company-pending'" class="card shadow-sm border-0">
+            <div class="card-body p-4">
+              <h2 class="h5">Company Approval Pending</h2>
+              <p class="text-secondary mb-0">
+                Your company account exists, but an admin approval is still required before company dashboard access.
+              </p>
+            </div>
+          </div>
+
+          <div v-else-if="view === 'company-rejected'" class="card shadow-sm border-0">
+            <div class="card-body p-4">
+              <h2 class="h5">Company Registration Rejected</h2>
+              <p class="text-secondary mb-0">
+                Your company account was rejected. Contact the institute placement cell for further clarification.
+              </p>
+            </div>
+          </div>
+
+          <div v-else-if="view === 'admin'" class="card shadow-sm border-0">
+            <div class="card-body p-4">
+              <h2 class="h5 mb-3">Admin Dashboard</h2>
+              <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3" v-for="card in adminCards" :key="card.label">
+                  <div class="border rounded p-3 bg-white">
+                    <div class="small text-secondary">[[ card.label ]]</div>
+                    <div class="h4 mb-0">[[ card.value ]]</div>
+                  </div>
+                </div>
+              </div>
+
+              <h3 class="h6">Pending Company Approvals</h3>
+              <div v-if="adminState.pending_companies.length" class="list-group">
+                <div
+                  v-for="company in adminState.pending_companies"
+                  :key="company.id"
+                  class="list-group-item d-flex justify-content-between align-items-start gap-3"
+                >
+                  <div>
+                    <div class="fw-semibold">[[ company.company_profile.company_name ]]</div>
+                    <div class="small text-secondary">[[ company.email ]]</div>
+                    <div class="small text-secondary">[[ company.company_profile.industry || 'Industry not provided' ]]</div>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-success" @click="updateCompanyApproval(company.id, 'approve')">
+                      Approve
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" @click="updateCompanyApproval(company.id, 'reject')">
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <p v-else class="text-secondary mb-0">No pending company approvals right now.</p>
+            </div>
+          </div>
+
+          <div v-else-if="view === 'company'" class="card shadow-sm border-0">
+            <div class="card-body p-4">
+              <h2 class="h5 mb-3">Company Dashboard</h2>
+              <div class="mb-2 fw-semibold">[[ currentUser.company_profile.company_name ]]</div>
+              <div class="text-secondary small mb-3">[[ currentUser.email ]]</div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <div class="border rounded p-3 bg-white">
+                    <div class="small text-secondary">Posted Drives</div>
+                    <div class="h4 mb-0">[[ companyState.summary.drive_count ]]</div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="border rounded p-3 bg-white">
+                    <div class="small text-secondary">Applicants</div>
+                    <div class="h4 mb-0">[[ companyState.summary.applicant_count ]]</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="view === 'student'" class="card shadow-sm border-0">
+            <div class="card-body p-4">
+              <h2 class="h5 mb-3">Student Dashboard</h2>
+              <div class="mb-2 fw-semibold">[[ currentUser.full_name ]]</div>
+              <div class="text-secondary small mb-3">[[ currentUser.student_profile.student_identifier ]]</div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <div class="border rounded p-3 bg-white">
+                    <div class="small text-secondary">Applications</div>
+                    <div class="h4 mb-0">[[ studentState.summary.application_count ]]</div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="border rounded p-3 bg-white">
+                    <div class="small text-secondary">Placements</div>
+                    <div class="h4 mb-0">[[ studentState.summary.placement_count ]]</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>

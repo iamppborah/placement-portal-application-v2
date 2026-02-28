@@ -1,6 +1,6 @@
 # Placement Portal Application V2
 
-Backend foundation for the MAD-II Placement Portal Application V2.
+Early Flask API + Vue entry-shell foundation for the MAD-II Placement Portal Application V2.
 
 Current scope:
 
@@ -8,7 +8,9 @@ Current scope:
 - SQLAlchemy models and relationships
 - programmatic SQLite database creation
 - seeded admin bootstrap path
-- initial tests for Milestone 1
+- session-based authentication and role-aware API protection
+- minimal Vue-on-CDN entry shell for admin, company, and student flows
+- verification tests for Milestone 1 and Milestone 2
 
 ## Run Locally
 
@@ -17,7 +19,13 @@ uv sync
 uv run python app.py
 ```
 
-The health endpoint is available at:
+Open the app at:
+
+```text
+http://127.0.0.1:8001/
+```
+
+The API health endpoint is available at:
 
 ```text
 http://127.0.0.1:8001/api/health
