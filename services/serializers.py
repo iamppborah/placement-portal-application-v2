@@ -1,4 +1,4 @@
-from models import User, UserRole
+from models import Application, PlacementDrive, User, UserRole
 
 
 def serialize_user(user: User) -> dict:
@@ -34,3 +34,57 @@ def serialize_user(user: User) -> dict:
         }
 
     return payload
+
+
+def serialize_drive(drive: PlacementDrive) -> dict:
+    company_name = None
+    industry = None
+    if drive.company and drive.company.company_profile is not None:
+        company_name = drive.company.company_profile.company_name
+        industry = drive.company.company_profile.industry
+
+    return {
+        "id": drive.id,
+        "title": drive.title,
+        "job_description": drive.job_description,
+        "eligibility_criteria": drive.eligibility_criteria,
+        "skills_required": drive.skills_required,
+        "experience_required": drive.experience_required,
+        "salary_package": drive.salary_package,
+        "benefits": drive.benefits,
+        "location": drive.location,
+        "application_deadline": drive.application_deadline.isoformat(),
+        "status": drive.status.value,
+        "company_id": drive.company_id,
+        "company_name": company_name,
+        "industry": industry,
+        "applicant_count": len(drive.applications),
+    }
+
+
+def serialize_application(application: Application) -> dict:
+    student_name = application.student.full_name if application.student else None
+    student_identifier = None
+    student_phone = None
+    if application.student and application.student.student_profile is not None:
+        student_identifier = application.student.student_profile.student_identifier
+        student_phone = application.student.phone
+
+    return {
+        "id": application.id,
+        "status": application.status.value,
+        "feedback": application.feedback,
+        "applied_at": application.applied_at.isoformat(),
+        "student_id": application.student_id,
+        "student_name": student_name,
+        "student_identifier": student_identifier,
+        "student_phone": student_phone,
+        "drive_id": application.drive_id,
+        "drive_title": application.drive.title if application.drive else None,
+        "drive_status": application.drive.status.value if application.drive else None,
+        "company_name": (
+            application.drive.company.company_profile.company_name
+            if application.drive and application.drive.company and application.drive.company.company_profile
+            else None
+        ),
+    }

@@ -1,6 +1,6 @@
 # Placement Portal Application V2
 
-Early Flask API + Vue entry-shell foundation for the MAD-II Placement Portal Application V2.
+Minimal Flask API + Vue entry-shell implementation for the MAD-II Placement Portal Application V2.
 
 Current scope:
 
@@ -9,8 +9,9 @@ Current scope:
 - programmatic SQLite database creation
 - seeded admin bootstrap path
 - session-based authentication and role-aware API protection
+- admin dashboard management for companies, students, drives, and applications
 - minimal Vue-on-CDN entry shell for admin, company, and student flows
-- verification tests for Milestone 1 and Milestone 2
+- verification tests for Milestone 1 through Milestone 3
 
 ## Run Locally
 

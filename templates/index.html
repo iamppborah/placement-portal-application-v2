@@ -224,29 +224,259 @@
                 </div>
               </div>
 
-              <h3 class="h6">Pending Company Approvals</h3>
-              <div v-if="adminState.pending_companies.length" class="list-group">
-                <div
-                  v-for="company in adminState.pending_companies"
-                  :key="company.id"
-                  class="list-group-item d-flex justify-content-between align-items-start gap-3"
-                >
-                  <div>
-                    <div class="fw-semibold">[[ company.company_profile.company_name ]]</div>
-                    <div class="small text-secondary">[[ company.email ]]</div>
-                    <div class="small text-secondary">[[ company.company_profile.industry || 'Industry not provided' ]]</div>
+              <div class="border rounded p-3 bg-white mb-4">
+                <div class="row g-3 align-items-end">
+                  <div class="col-md-5">
+                    <label class="form-label">Search Students</label>
+                    <input
+                      v-model="adminFilters.student_q"
+                      type="text"
+                      class="form-control"
+                      placeholder="Name, student ID, email, or phone"
+                    >
                   </div>
-                  <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-sm btn-success" @click="updateCompanyApproval(company.id, 'approve')">
-                      Approve
+                  <div class="col-md-5">
+                    <label class="form-label">Search Companies</label>
+                    <input
+                      v-model="adminFilters.company_q"
+                      type="text"
+                      class="form-control"
+                      placeholder="Company name, industry, email, or phone"
+                    >
+                  </div>
+                  <div class="col-md-2 d-grid gap-2">
+                    <button type="button" class="btn btn-primary" @click="loadAdminDashboard">
+                      Search
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline-danger" @click="updateCompanyApproval(company.id, 'reject')">
-                      Reject
+                    <button type="button" class="btn btn-outline-secondary" @click="resetAdminFilters">
+                      Reset
                     </button>
                   </div>
                 </div>
               </div>
-              <p v-else class="text-secondary mb-0">No pending company approvals right now.</p>
+
+              <div class="row g-4">
+                <div class="col-12">
+                  <h3 class="h6">Pending Company Approvals</h3>
+                  <div v-if="adminState.pending_companies.length" class="list-group">
+                    <div
+                      v-for="company in adminState.pending_companies"
+                      :key="company.id"
+                      class="list-group-item d-flex justify-content-between align-items-start gap-3"
+                    >
+                      <div>
+                        <div class="fw-semibold">[[ company.company_profile.company_name ]]</div>
+                        <div class="small text-secondary">[[ company.email ]]</div>
+                        <div class="small text-secondary">[[ company.company_profile.industry || 'Industry not provided' ]]</div>
+                      </div>
+                      <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-success" @click="updateCompanyApproval(company.id, 'approve')">
+                          Approve
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" @click="updateCompanyApproval(company.id, 'reject')">
+                          Reject
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeCompany(company.id)">
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <p v-else class="text-secondary mb-0">No pending company approvals right now.</p>
+                </div>
+
+                <div class="col-12">
+                  <h3 class="h6">Companies</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Company</th>
+                          <th>Industry</th>
+                          <th>Status</th>
+                          <th>Access</th>
+                          <th class="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="company in adminState.companies" :key="company.id">
+                          <td>
+                            <div class="fw-semibold">[[ company.company_profile.company_name ]]</div>
+                            <div class="small text-secondary">[[ company.email ]]</div>
+                          </td>
+                          <td>[[ company.company_profile.industry || 'Not provided' ]]</td>
+                          <td class="text-capitalize">[[ company.approval_status ]]</td>
+                          <td class="text-capitalize">[[ company.account_status ]]</td>
+                          <td class="text-end">
+                            <div class="d-inline-flex flex-wrap gap-2 justify-content-end">
+                              <button type="button" class="btn btn-sm btn-success" @click="updateCompanyApproval(company.id, 'approve')">
+                                Approve
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-danger" @click="updateCompanyApproval(company.id, 'reject')">
+                                Reject
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-primary" @click="updateUserAccountStatus(company.id, 'activate')">
+                                Activate
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-warning" @click="updateUserAccountStatus(company.id, 'deactivate')">
+                                Deactivate
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-dark" @click="updateUserAccountStatus(company.id, 'blacklist')">
+                                Blacklist
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeCompany(company.id)">
+                                Remove
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr v-if="!adminState.companies.length">
+                          <td colspan="5" class="text-center text-secondary py-3">No companies found.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <h3 class="h6">Students</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Student</th>
+                          <th>Program</th>
+                          <th>Contact</th>
+                          <th>Access</th>
+                          <th class="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="student in adminState.students" :key="student.id">
+                          <td>
+                            <div class="fw-semibold">[[ student.full_name ]]</div>
+                            <div class="small text-secondary">[[ student.student_profile.student_identifier ]]</div>
+                          </td>
+                          <td>[[ student.student_profile.department || 'NA' ]] / [[ student.student_profile.program || 'NA' ]]</td>
+                          <td>
+                            <div class="small">[[ student.email ]]</div>
+                            <div class="small text-secondary">[[ student.phone || 'Phone not provided' ]]</div>
+                          </td>
+                          <td class="text-capitalize">[[ student.account_status ]]</td>
+                          <td class="text-end">
+                            <div class="d-inline-flex flex-wrap gap-2 justify-content-end">
+                              <button type="button" class="btn btn-sm btn-outline-primary" @click="updateUserAccountStatus(student.id, 'activate')">
+                                Activate
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-warning" @click="updateUserAccountStatus(student.id, 'deactivate')">
+                                Deactivate
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-dark" @click="updateUserAccountStatus(student.id, 'blacklist')">
+                                Blacklist
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeStudent(student.id)">
+                                Remove
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr v-if="!adminState.students.length">
+                          <td colspan="5" class="text-center text-secondary py-3">No students found.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <h3 class="h6">Placement Drives</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Role</th>
+                          <th>Company</th>
+                          <th>Status</th>
+                          <th>Deadline</th>
+                          <th>Applicants</th>
+                          <th class="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="drive in adminState.drives" :key="drive.id">
+                          <td>
+                            <div class="fw-semibold">[[ drive.title ]]</div>
+                            <div class="small text-secondary">[[ drive.location || 'Location not provided' ]]</div>
+                          </td>
+                          <td>[[ drive.company_name || 'Unknown company' ]]</td>
+                          <td class="text-capitalize">[[ drive.status ]]</td>
+                          <td>[[ drive.application_deadline ]]</td>
+                          <td>[[ drive.applicant_count ]]</td>
+                          <td class="text-end">
+                            <div class="d-inline-flex flex-wrap gap-2 justify-content-end">
+                              <button type="button" class="btn btn-sm btn-success" @click="updateDriveStatus(drive.id, 'approve')">
+                                Approve
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-warning" @click="updateDriveStatus(drive.id, 'close')">
+                                Close
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeDrive(drive.id)">
+                                Remove
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr v-if="!adminState.drives.length">
+                          <td colspan="6" class="text-center text-secondary py-3">No placement drives found.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <h3 class="h6">Applications</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Student</th>
+                          <th>Drive</th>
+                          <th>Status</th>
+                          <th>Feedback</th>
+                          <th class="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="application in adminState.applications" :key="application.id">
+                          <td>
+                            <div class="fw-semibold">[[ application.student_name ]]</div>
+                            <div class="small text-secondary">[[ application.student_identifier || 'ID unavailable' ]]</div>
+                          </td>
+                          <td>
+                            <div>[[ application.drive_title || 'Unknown drive' ]]</div>
+                            <div class="small text-secondary">[[ application.company_name || 'Unknown company' ]]</div>
+                          </td>
+                          <td class="text-capitalize">[[ application.status ]]</td>
+                          <td>[[ application.feedback || 'No feedback yet' ]]</td>
+                          <td class="text-end">
+                            <button
+                              type="button"
+                              class="btn btn-sm btn-outline-secondary"
+                              @click="removeApplication(application.id)"
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                        <tr v-if="!adminState.applications.length">
+                          <td colspan="5" class="text-center text-secondary py-3">No applications found.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 

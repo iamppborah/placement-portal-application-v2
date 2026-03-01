@@ -1,9 +1,22 @@
+from sqlalchemy import or_
+from sqlalchemy.orm import joinedload
+
 from flask import Blueprint, jsonify, request
 
 from extensions import db
-from models import Application, ApprovalStatus, PlacementDrive, User, UserRole
+from models import (
+    AccountStatus,
+    Application,
+    ApprovalStatus,
+    CompanyProfile,
+    DriveStatus,
+    PlacementDrive,
+    StudentProfile,
+    User,
+    UserRole,
+)
 from services.auth import api_login_required
-from services.serializers import serialize_user
+from services.serializers import serialize_application, serialize_drive, serialize_user
 
 
 admin_api = Blueprint("admin_api", __name__, url_prefix="/api/admin")
@@ -12,9 +25,32 @@ admin_api = Blueprint("admin_api", __name__, url_prefix="/api/admin")
 @admin_api.get("/dashboard")
 @api_login_required(UserRole.ADMIN)
 def dashboard():
+    student_query = (request.args.get("student_q") or "").strip()
+    company_query = (request.args.get("company_q") or "").strip()
+
     pending_companies = (
         User.query.filter_by(role=UserRole.COMPANY, approval_status=ApprovalStatus.PENDING)
         .order_by(User.created_at.desc())
+        .all()
+    )
+    students = build_student_query(student_query).all()
+    companies = build_company_query(company_query).all()
+    drives = (
+        PlacementDrive.query.options(
+            joinedload(PlacementDrive.company).joinedload(User.company_profile),
+            joinedload(PlacementDrive.applications),
+        )
+        .order_by(PlacementDrive.created_at.desc())
+        .all()
+    )
+    applications = (
+        Application.query.options(
+            joinedload(Application.student).joinedload(User.student_profile),
+            joinedload(Application.drive)
+            .joinedload(PlacementDrive.company)
+            .joinedload(User.company_profile),
+        )
+        .order_by(Application.applied_at.desc())
         .all()
     )
 
@@ -26,7 +62,15 @@ def dashboard():
                 "applications": Application.query.count(),
                 "placement_drives": PlacementDrive.query.count(),
             },
+            "filters": {
+                "student_q": student_query,
+                "company_q": company_query,
+            },
             "pending_companies": [serialize_user(company) for company in pending_companies],
+            "students": [serialize_user(student) for student in students],
+            "companies": [serialize_user(company) for company in companies],
+            "drives": [serialize_drive(drive) for drive in drives],
+            "applications": [serialize_application(application) for application in applications],
         }
     )
 
@@ -53,4 +97,164 @@ def update_company_approval(user_id: int):
             "message": f"Company {action}d successfully.",
             "company": serialize_user(company),
         }
+    )
+
+
+@admin_api.post("/users/<int:user_id>/account-status")
+@api_login_required(UserRole.ADMIN)
+def update_user_account_status(user_id: int):
+    user = User.query.filter(
+        User.id == user_id,
+        User.role.in_([UserRole.COMPANY, UserRole.STUDENT]),
+    ).first()
+    if user is None:
+        return jsonify({"error": "User not found."}), 404
+
+    payload = request.get_json(silent=True) or {}
+    action = (payload.get("action") or "").strip().lower()
+    mapping = {
+        "activate": AccountStatus.ACTIVE,
+        "deactivate": AccountStatus.INACTIVE,
+        "blacklist": AccountStatus.BLACKLISTED,
+    }
+    if action not in mapping:
+        return jsonify({"error": "Action must be activate, deactivate, or blacklist."}), 400
+
+    user.account_status = mapping[action]
+    db.session.commit()
+
+    return jsonify(
+        {
+            "message": f"User {action}d successfully.",
+            "user": serialize_user(user),
+        }
+    )
+
+
+@admin_api.delete("/companies/<int:user_id>")
+@api_login_required(UserRole.ADMIN)
+def delete_company(user_id: int):
+    company = User.query.filter_by(id=user_id, role=UserRole.COMPANY).first()
+    if company is None:
+        return jsonify({"error": "Company not found."}), 404
+
+    if company.placement_drives:
+        return jsonify({"error": "Company cannot be removed once drives exist."}), 409
+
+    db.session.delete(company)
+    db.session.commit()
+    return jsonify({"message": "Company profile removed successfully."}), 200
+
+
+@admin_api.delete("/students/<int:user_id>")
+@api_login_required(UserRole.ADMIN)
+def delete_student(user_id: int):
+    student = User.query.filter_by(id=user_id, role=UserRole.STUDENT).first()
+    if student is None:
+        return jsonify({"error": "Student not found."}), 404
+
+    if student.applications or student.placements_as_student:
+        return jsonify({"error": "Student cannot be removed once application history exists."}), 409
+
+    db.session.delete(student)
+    db.session.commit()
+    return jsonify({"message": "Student removed successfully."}), 200
+
+
+@admin_api.post("/drives/<int:drive_id>/status")
+@api_login_required(UserRole.ADMIN)
+def update_drive_status(drive_id: int):
+    drive = PlacementDrive.query.options(
+        joinedload(PlacementDrive.company).joinedload(User.company_profile),
+        joinedload(PlacementDrive.applications),
+    ).filter_by(id=drive_id).first()
+    if drive is None:
+        return jsonify({"error": "Placement drive not found."}), 404
+
+    payload = request.get_json(silent=True) or {}
+    action = (payload.get("action") or "").strip().lower()
+    mapping = {
+        "approve": DriveStatus.APPROVED,
+        "close": DriveStatus.CLOSED,
+        "reject": DriveStatus.CLOSED,
+    }
+    if action not in mapping:
+        return jsonify({"error": "Action must be approve, close, or reject."}), 400
+
+    drive.status = mapping[action]
+    db.session.commit()
+
+    return jsonify(
+        {
+            "message": "Placement drive updated successfully.",
+            "drive": serialize_drive(drive),
+        }
+    )
+
+
+@admin_api.delete("/drives/<int:drive_id>")
+@api_login_required(UserRole.ADMIN)
+def delete_drive(drive_id: int):
+    drive = PlacementDrive.query.options(joinedload(PlacementDrive.applications)).filter_by(id=drive_id).first()
+    if drive is None:
+        return jsonify({"error": "Placement drive not found."}), 404
+
+    if drive.applications:
+        return jsonify({"error": "Drive cannot be removed once applications exist."}), 409
+
+    db.session.delete(drive)
+    db.session.commit()
+    return jsonify({"message": "Placement drive removed successfully."}), 200
+
+
+@admin_api.delete("/applications/<int:application_id>")
+@api_login_required(UserRole.ADMIN)
+def delete_application(application_id: int):
+    application = Application.query.filter_by(id=application_id).first()
+    if application is None:
+        return jsonify({"error": "Application not found."}), 404
+
+    db.session.delete(application)
+    db.session.commit()
+    return jsonify({"message": "Application removed successfully."}), 200
+
+
+def build_student_query(search_text: str):
+    query = User.query.options(joinedload(User.student_profile)).filter_by(role=UserRole.STUDENT)
+    if not search_text:
+        return query.order_by(User.created_at.desc())
+
+    like_value = f"%{search_text.lower()}%"
+    return (
+        query.join(StudentProfile)
+        .filter(
+            or_(
+                db.func.lower(User.full_name).like(like_value),
+                db.func.lower(User.email).like(like_value),
+                db.func.lower(db.func.coalesce(User.phone, "")).like(like_value),
+                db.func.lower(StudentProfile.student_identifier).like(like_value),
+            )
+        )
+        .order_by(User.created_at.desc())
+    )
+
+
+def build_company_query(search_text: str):
+    query = User.query.options(joinedload(User.company_profile)).filter_by(role=UserRole.COMPANY)
+    if not search_text:
+        return query.order_by(User.created_at.desc())
+
+    like_value = f"%{search_text.lower()}%"
+    return (
+        query.join(CompanyProfile)
+        .filter(
+            or_(
+                db.func.lower(User.full_name).like(like_value),
+                db.func.lower(User.email).like(like_value),
+                db.func.lower(db.func.coalesce(User.phone, "")).like(like_value),
+                db.func.lower(CompanyProfile.company_name).like(like_value),
+                db.func.lower(db.func.coalesce(CompanyProfile.industry, "")).like(like_value),
+            )
+        )
+        .order_by(User.created_at.desc())
     )

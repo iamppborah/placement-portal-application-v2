@@ -49,7 +49,19 @@ createApp({
           applications: 0,
           placement_drives: 0,
         },
+        filters: {
+          student_q: "",
+          company_q: "",
+        },
         pending_companies: [],
+        students: [],
+        companies: [],
+        drives: [],
+        applications: [],
+      },
+      adminFilters: {
+        student_q: "",
+        company_q: "",
       },
       companyState: {
         summary: {
@@ -212,8 +224,21 @@ createApp({
       }
     },
     async loadAdminDashboard() {
-      const payload = await this.api("/api/admin/dashboard", { method: "GET", headers: {} });
+      const params = new URLSearchParams();
+      if (this.adminFilters.student_q.trim()) {
+        params.set("student_q", this.adminFilters.student_q.trim());
+      }
+      if (this.adminFilters.company_q.trim()) {
+        params.set("company_q", this.adminFilters.company_q.trim());
+      }
+
+      const query = params.toString();
+      const payload = await this.api(`/api/admin/dashboard${query ? `?${query}` : ""}`, {
+        method: "GET",
+        headers: {},
+      });
       this.adminState = payload;
+      this.adminFilters = { ...payload.filters };
     },
     async loadCompanyDashboard() {
       const payload = await this.api("/api/company/dashboard", { method: "GET", headers: {} });
@@ -236,6 +261,97 @@ createApp({
       } catch (error) {
         this.setFlash(error.message, "danger");
       }
+    },
+    async updateUserAccountStatus(userId, action) {
+      try {
+        const payload = await this.api(`/api/admin/users/${userId}/account-status`, {
+          method: "POST",
+          body: JSON.stringify({ action }),
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadAdminDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async updateDriveStatus(driveId, action) {
+      try {
+        const payload = await this.api(`/api/admin/drives/${driveId}/status`, {
+          method: "POST",
+          body: JSON.stringify({ action }),
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadAdminDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async removeCompany(userId) {
+      if (!window.confirm("Remove this company profile?")) {
+        return;
+      }
+
+      try {
+        const payload = await this.api(`/api/admin/companies/${userId}`, {
+          method: "DELETE",
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadAdminDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async removeStudent(userId) {
+      if (!window.confirm("Remove this student profile?")) {
+        return;
+      }
+
+      try {
+        const payload = await this.api(`/api/admin/students/${userId}`, {
+          method: "DELETE",
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadAdminDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async removeDrive(driveId) {
+      if (!window.confirm("Remove this placement drive?")) {
+        return;
+      }
+
+      try {
+        const payload = await this.api(`/api/admin/drives/${driveId}`, {
+          method: "DELETE",
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadAdminDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async removeApplication(applicationId) {
+      if (!window.confirm("Remove this application record?")) {
+        return;
+      }
+
+      try {
+        const payload = await this.api(`/api/admin/applications/${applicationId}`, {
+          method: "DELETE",
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadAdminDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async resetAdminFilters() {
+      this.adminFilters = {
+        student_q: "",
+        company_q: "",
+      };
+      await this.loadAdminDashboard();
     },
   },
   async mounted() {
