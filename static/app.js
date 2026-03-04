@@ -42,6 +42,17 @@ createApp({
         about_company: "",
         password: "",
       },
+      companyDriveForm: {
+        title: "",
+        job_description: "",
+        eligibility_criteria: "",
+        skills_required: "",
+        experience_required: "",
+        salary_package: "",
+        benefits: "",
+        location: "",
+        application_deadline: "",
+      },
       adminState: {
         counts: {
           students: 0,
@@ -67,8 +78,13 @@ createApp({
         summary: {
           drive_count: 0,
           applicant_count: 0,
+          shortlisted_candidate_count: 0,
         },
+        drives: [],
+        applications: [],
       },
+      companyApplicationForms: {},
+      companyInterviewForms: {},
       studentState: {
         summary: {
           application_count: 0,
@@ -84,6 +100,13 @@ createApp({
         { label: "Companies", value: this.adminState.counts.companies },
         { label: "Applications", value: this.adminState.counts.applications },
         { label: "Placement Drives", value: this.adminState.counts.placement_drives },
+      ];
+    },
+    companyCards() {
+      return [
+        { label: "Job Postings", value: this.companyState.summary.drive_count },
+        { label: "Applicants", value: this.companyState.summary.applicant_count },
+        { label: "Shortlisted Pipeline", value: this.companyState.summary.shortlisted_candidate_count },
       ];
     },
   },
@@ -244,6 +267,7 @@ createApp({
       const payload = await this.api("/api/company/dashboard", { method: "GET", headers: {} });
       this.companyState = payload;
       this.currentUser = payload.user;
+      this.initializeCompanyForms(payload.applications || []);
     },
     async loadStudentDashboard() {
       const payload = await this.api("/api/student/dashboard", { method: "GET", headers: {} });
@@ -352,6 +376,95 @@ createApp({
         company_q: "",
       };
       await this.loadAdminDashboard();
+    },
+    resetCompanyDriveForm() {
+      this.companyDriveForm = {
+        title: "",
+        job_description: "",
+        eligibility_criteria: "",
+        skills_required: "",
+        experience_required: "",
+        salary_package: "",
+        benefits: "",
+        location: "",
+        application_deadline: "",
+      };
+    },
+    initializeCompanyForms(applications) {
+      this.companyApplicationForms = {};
+      this.companyInterviewForms = {};
+
+      applications.forEach((application) => {
+        this.companyApplicationForms[application.id] = {
+          feedback: application.feedback || "",
+        };
+        this.companyInterviewForms[application.id] = {
+          scheduled_for: this.dateTimeLocalValue(application.interview_schedule?.scheduled_for),
+          mode: application.interview_schedule?.mode || "",
+          meeting_link: application.interview_schedule?.meeting_link || "",
+          interviewer_name: application.interview_schedule?.interviewer_name || "",
+          notes: application.interview_schedule?.notes || "",
+        };
+      });
+    },
+    dateTimeLocalValue(isoString) {
+      if (!isoString) {
+        return "";
+      }
+      return String(isoString).slice(0, 16);
+    },
+    async createDrive() {
+      this.clearFlash();
+      try {
+        const payload = await this.api("/api/company/drives", {
+          method: "POST",
+          body: JSON.stringify(this.companyDriveForm),
+        });
+        this.setFlash(payload.message, "success");
+        this.resetCompanyDriveForm();
+        await this.loadCompanyDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async updateCompanyOwnedDriveStatus(driveId, action) {
+      try {
+        const payload = await this.api(`/api/company/drives/${driveId}/status`, {
+          method: "POST",
+          body: JSON.stringify({ action }),
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadCompanyDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async updateCompanyApplicationStatus(applicationId, action) {
+      try {
+        const payload = await this.api(`/api/company/applications/${applicationId}/status`, {
+          method: "POST",
+          body: JSON.stringify({
+            action,
+            feedback: this.companyApplicationForms[applicationId]?.feedback || "",
+          }),
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadCompanyDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async scheduleCompanyInterview(applicationId) {
+      try {
+        const payload = await this.api(`/api/company/applications/${applicationId}/interview-schedule`, {
+          method: "POST",
+          body: JSON.stringify(this.companyInterviewForms[applicationId] || {}),
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadCompanyDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
     },
   },
   async mounted() {

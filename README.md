@@ -10,8 +10,9 @@ Current scope:
 - seeded admin bootstrap path
 - session-based authentication and role-aware API protection
 - admin dashboard management for companies, students, drives, and applications
+- company dashboard workflow for job postings, applicants, interview scheduling, and status updates
 - minimal Vue-on-CDN entry shell for admin, company, and student flows
-- verification tests for Milestone 1 through Milestone 3
+- verification tests for Milestone 1 through Milestone 4
 
 ## Run Locally
 

@@ -1,4 +1,4 @@
-from models import Application, PlacementDrive, User, UserRole
+from models import Application, InterviewSchedule, PlacementDrive, User, UserRole
 
 
 def serialize_user(user: User) -> dict:
@@ -62,13 +62,31 @@ def serialize_drive(drive: PlacementDrive) -> dict:
     }
 
 
+def serialize_interview_schedule(schedule: InterviewSchedule | None) -> dict | None:
+    if schedule is None:
+        return None
+
+    return {
+        "id": schedule.id,
+        "scheduled_for": schedule.scheduled_for.isoformat(),
+        "mode": schedule.mode,
+        "meeting_link": schedule.meeting_link,
+        "interviewer_name": schedule.interviewer_name,
+        "notes": schedule.notes,
+    }
+
+
 def serialize_application(application: Application) -> dict:
     student_name = application.student.full_name if application.student else None
     student_identifier = None
     student_phone = None
+    student_email = None
+    student_skills = None
     if application.student and application.student.student_profile is not None:
         student_identifier = application.student.student_profile.student_identifier
         student_phone = application.student.phone
+        student_email = application.student.email
+        student_skills = application.student.student_profile.skills
 
     return {
         "id": application.id,
@@ -79,6 +97,8 @@ def serialize_application(application: Application) -> dict:
         "student_name": student_name,
         "student_identifier": student_identifier,
         "student_phone": student_phone,
+        "student_email": student_email,
+        "student_skills": student_skills,
         "drive_id": application.drive_id,
         "drive_title": application.drive.title if application.drive else None,
         "drive_status": application.drive.status.value if application.drive else None,
@@ -87,4 +107,5 @@ def serialize_application(application: Application) -> dict:
             if application.drive and application.drive.company and application.drive.company.company_profile
             else None
         ),
+        "interview_schedule": serialize_interview_schedule(application.interview_schedule),
     }

@@ -484,18 +484,201 @@
             <div class="card-body p-4">
               <h2 class="h5 mb-3">Company Dashboard</h2>
               <div class="mb-2 fw-semibold">[[ currentUser.company_profile.company_name ]]</div>
-              <div class="text-secondary small mb-3">[[ currentUser.email ]]</div>
-              <div class="row g-3">
-                <div class="col-md-6">
+              <div class="text-secondary small mb-4">[[ currentUser.email ]]</div>
+
+              <div class="row g-3 mb-4">
+                <div class="col-md-4" v-for="card in companyCards" :key="card.label">
                   <div class="border rounded p-3 bg-white">
-                    <div class="small text-secondary">Posted Drives</div>
-                    <div class="h4 mb-0">[[ companyState.summary.drive_count ]]</div>
+                    <div class="small text-secondary">[[ card.label ]]</div>
+                    <div class="h4 mb-0">[[ card.value ]]</div>
                   </div>
                 </div>
-                <div class="col-md-6">
-                  <div class="border rounded p-3 bg-white">
-                    <div class="small text-secondary">Applicants</div>
-                    <div class="h4 mb-0">[[ companyState.summary.applicant_count ]]</div>
+              </div>
+
+              <div class="border rounded p-3 bg-white mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h3 class="h6 mb-0">Create Job Posting</h3>
+                  <div class="small text-secondary">New postings go to admin for approval first.</div>
+                </div>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Role Title</label>
+                    <input v-model="companyDriveForm.title" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Application Deadline</label>
+                    <input v-model="companyDriveForm.application_deadline" type="date" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Skills Required</label>
+                    <input v-model="companyDriveForm.skills_required" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Experience Required</label>
+                    <input v-model="companyDriveForm.experience_required" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Salary Package</label>
+                    <input v-model="companyDriveForm.salary_package" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Benefits</label>
+                    <input v-model="companyDriveForm.benefits" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Location</label>
+                    <input v-model="companyDriveForm.location" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Eligibility Criteria</label>
+                    <input v-model="companyDriveForm.eligibility_criteria" type="text" class="form-control">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Job Description</label>
+                    <textarea v-model="companyDriveForm.job_description" class="form-control" rows="3"></textarea>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-primary mt-3" @click="createDrive">
+                  Create Job Posting
+                </button>
+              </div>
+
+              <div class="row g-4">
+                <div class="col-12">
+                  <h3 class="h6">Job Postings</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Role</th>
+                          <th>Status</th>
+                          <th>Deadline</th>
+                          <th>Applicants</th>
+                          <th class="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="drive in companyState.drives" :key="drive.id">
+                          <td>
+                            <div class="fw-semibold">[[ drive.title ]]</div>
+                            <div class="small text-secondary">[[ drive.skills_required || 'Skills not specified' ]]</div>
+                          </td>
+                          <td class="text-capitalize">[[ drive.status ]]</td>
+                          <td>[[ drive.application_deadline ]]</td>
+                          <td>[[ drive.applicant_count ]]</td>
+                          <td class="text-end">
+                            <div class="d-inline-flex flex-wrap gap-2 justify-content-end">
+                              <button type="button" class="btn btn-sm btn-outline-warning" @click="updateCompanyOwnedDriveStatus(drive.id, 'close')">
+                                Close
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-primary" @click="updateCompanyOwnedDriveStatus(drive.id, 'reopen')">
+                                Reopen
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr v-if="!companyState.drives.length">
+                          <td colspan="5" class="text-center text-secondary py-3">No job postings created yet.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <h3 class="h6">Applicant Pipeline</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Student</th>
+                          <th>Applied Role</th>
+                          <th>Status</th>
+                          <th>Feedback</th>
+                          <th>Interview</th>
+                          <th class="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="application in companyState.applications" :key="application.id">
+                          <td>
+                            <div class="fw-semibold">[[ application.student_name ]]</div>
+                            <div class="small text-secondary">[[ application.student_identifier || 'ID unavailable' ]]</div>
+                            <div class="small text-secondary">[[ application.student_email || 'Email unavailable' ]]</div>
+                          </td>
+                          <td>
+                            <div>[[ application.drive_title || 'Unknown role' ]]</div>
+                            <div class="small text-secondary">[[ application.student_skills || 'Skills not provided' ]]</div>
+                          </td>
+                          <td class="text-capitalize">[[ application.status ]]</td>
+                          <td style="min-width: 16rem;">
+                            <textarea
+                              v-model="companyApplicationForms[application.id].feedback"
+                              class="form-control form-control-sm"
+                              rows="2"
+                              placeholder="Feedback for the student"
+                            ></textarea>
+                          </td>
+                          <td style="min-width: 18rem;">
+                            <div class="small text-secondary mb-2" v-if="application.interview_schedule">
+                              Scheduled: [[ application.interview_schedule.scheduled_for ]]
+                            </div>
+                            <div class="row g-2">
+                              <div class="col-12">
+                                <input
+                                  v-model="companyInterviewForms[application.id].scheduled_for"
+                                  type="datetime-local"
+                                  class="form-control form-control-sm"
+                                >
+                              </div>
+                              <div class="col-md-6">
+                                <input
+                                  v-model="companyInterviewForms[application.id].mode"
+                                  type="text"
+                                  class="form-control form-control-sm"
+                                  placeholder="Mode"
+                                >
+                              </div>
+                              <div class="col-md-6">
+                                <input
+                                  v-model="companyInterviewForms[application.id].interviewer_name"
+                                  type="text"
+                                  class="form-control form-control-sm"
+                                  placeholder="Interviewer"
+                                >
+                              </div>
+                              <div class="col-12">
+                                <input
+                                  v-model="companyInterviewForms[application.id].meeting_link"
+                                  type="text"
+                                  class="form-control form-control-sm"
+                                  placeholder="Meeting link"
+                                >
+                              </div>
+                            </div>
+                          </td>
+                          <td class="text-end" style="min-width: 16rem;">
+                            <div class="d-inline-flex flex-wrap gap-2 justify-content-end">
+                              <button type="button" class="btn btn-sm btn-outline-primary" @click="updateCompanyApplicationStatus(application.id, 'shortlist')">
+                                Shortlist
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-success" @click="updateCompanyApplicationStatus(application.id, 'selected')">
+                                Selected
+                              </button>
+                              <button type="button" class="btn btn-sm btn-outline-danger" @click="updateCompanyApplicationStatus(application.id, 'reject')">
+                                Reject
+                              </button>
+                              <button type="button" class="btn btn-sm btn-secondary" @click="scheduleCompanyInterview(application.id)">
+                                Schedule Interview
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr v-if="!companyState.applications.length">
+                          <td colspan="6" class="text-center text-secondary py-3">No applicants received yet.</td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>
