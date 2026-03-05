@@ -85,11 +85,35 @@ createApp({
       },
       companyApplicationForms: {},
       companyInterviewForms: {},
+      studentProfileForm: {
+        full_name: "",
+        phone: "",
+        department: "",
+        program: "",
+        graduation_year: "",
+        cgpa: "",
+        skills: "",
+        resume_filename: "",
+        experience_summary: "",
+      },
       studentState: {
         summary: {
+          available_drive_count: 0,
           application_count: 0,
-          placement_count: 0,
+          offer_count: 0,
         },
+        filters: {
+          company_q: "",
+          title_q: "",
+          skill_q: "",
+        },
+        available_drives: [],
+        applications: [],
+      },
+      studentFilters: {
+        company_q: "",
+        title_q: "",
+        skill_q: "",
       },
     };
   },
@@ -107,6 +131,13 @@ createApp({
         { label: "Job Postings", value: this.companyState.summary.drive_count },
         { label: "Applicants", value: this.companyState.summary.applicant_count },
         { label: "Shortlisted Pipeline", value: this.companyState.summary.shortlisted_candidate_count },
+      ];
+    },
+    studentCards() {
+      return [
+        { label: "Available Jobs", value: this.studentState.summary.available_drive_count },
+        { label: "Applications", value: this.studentState.summary.application_count },
+        { label: "Offers", value: this.studentState.summary.offer_count },
       ];
     },
   },
@@ -270,9 +301,26 @@ createApp({
       this.initializeCompanyForms(payload.applications || []);
     },
     async loadStudentDashboard() {
-      const payload = await this.api("/api/student/dashboard", { method: "GET", headers: {} });
+      const params = new URLSearchParams();
+      if (this.studentFilters.company_q.trim()) {
+        params.set("company_q", this.studentFilters.company_q.trim());
+      }
+      if (this.studentFilters.title_q.trim()) {
+        params.set("title_q", this.studentFilters.title_q.trim());
+      }
+      if (this.studentFilters.skill_q.trim()) {
+        params.set("skill_q", this.studentFilters.skill_q.trim());
+      }
+
+      const query = params.toString();
+      const payload = await this.api(`/api/student/dashboard${query ? `?${query}` : ""}`, {
+        method: "GET",
+        headers: {},
+      });
       this.studentState = payload;
       this.currentUser = payload.user;
+      this.studentFilters = { ...payload.filters };
+      this.initializeStudentProfileForm(payload.user);
     },
     async updateCompanyApproval(userId, action) {
       try {
@@ -465,6 +513,52 @@ createApp({
       } catch (error) {
         this.setFlash(error.message, "danger");
       }
+    },
+    initializeStudentProfileForm(user) {
+      const profile = user?.student_profile || {};
+      this.studentProfileForm = {
+        full_name: user?.full_name || "",
+        phone: user?.phone || "",
+        department: profile.department || "",
+        program: profile.program || "",
+        graduation_year: profile.graduation_year ? String(profile.graduation_year) : "",
+        cgpa: profile.cgpa !== null && profile.cgpa !== undefined ? String(profile.cgpa) : "",
+        skills: profile.skills || "",
+        resume_filename: profile.resume_filename || "",
+        experience_summary: profile.experience_summary || "",
+      };
+    },
+    async updateStudentProfile() {
+      try {
+        const payload = await this.api("/api/student/profile", {
+          method: "POST",
+          body: JSON.stringify(this.studentProfileForm),
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadStudentDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async applyToDrive(driveId) {
+      try {
+        const payload = await this.api("/api/student/applications", {
+          method: "POST",
+          body: JSON.stringify({ drive_id: driveId }),
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadStudentDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async resetStudentFilters() {
+      this.studentFilters = {
+        company_q: "",
+        title_q: "",
+        skill_q: "",
+      };
+      await this.loadStudentDashboard();
     },
   },
   async mounted() {

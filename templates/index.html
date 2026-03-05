@@ -689,18 +689,182 @@
             <div class="card-body p-4">
               <h2 class="h5 mb-3">Student Dashboard</h2>
               <div class="mb-2 fw-semibold">[[ currentUser.full_name ]]</div>
-              <div class="text-secondary small mb-3">[[ currentUser.student_profile.student_identifier ]]</div>
-              <div class="row g-3">
-                <div class="col-md-6">
+              <div class="text-secondary small mb-4">[[ currentUser.student_profile.student_identifier ]]</div>
+
+              <div class="row g-3 mb-4">
+                <div class="col-md-4" v-for="card in studentCards" :key="card.label">
                   <div class="border rounded p-3 bg-white">
-                    <div class="small text-secondary">Applications</div>
-                    <div class="h4 mb-0">[[ studentState.summary.application_count ]]</div>
+                    <div class="small text-secondary">[[ card.label ]]</div>
+                    <div class="h4 mb-0">[[ card.value ]]</div>
                   </div>
                 </div>
-                <div class="col-md-6">
-                  <div class="border rounded p-3 bg-white">
-                    <div class="small text-secondary">Placements</div>
-                    <div class="h4 mb-0">[[ studentState.summary.placement_count ]]</div>
+              </div>
+
+              <div class="border rounded p-3 bg-white mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h3 class="h6 mb-0">Profile</h3>
+                  <div class="small text-secondary">Update education, skills, resume reference, and experience.</div>
+                </div>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Full Name</label>
+                    <input v-model="studentProfileForm.full_name" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Phone</label>
+                    <input v-model="studentProfileForm.phone" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Department</label>
+                    <input v-model="studentProfileForm.department" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Program</label>
+                    <input v-model="studentProfileForm.program" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Graduation Year</label>
+                    <input v-model="studentProfileForm.graduation_year" type="number" class="form-control">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">CGPA</label>
+                    <input v-model="studentProfileForm.cgpa" type="text" class="form-control">
+                  </div>
+                  <div class="col-md-8">
+                    <label class="form-label">Skills</label>
+                    <input v-model="studentProfileForm.skills" type="text" class="form-control">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Resume Reference</label>
+                    <input
+                      v-model="studentProfileForm.resume_filename"
+                      type="text"
+                      class="form-control"
+                      placeholder="resume.pdf or a shared link reference"
+                    >
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Experience Summary</label>
+                    <textarea v-model="studentProfileForm.experience_summary" class="form-control" rows="3"></textarea>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-primary mt-3" @click="updateStudentProfile">
+                  Update Profile
+                </button>
+              </div>
+
+              <div class="border rounded p-3 bg-white mb-4">
+                <div class="row g-3 align-items-end">
+                  <div class="col-md-4">
+                    <label class="form-label">Search by Company</label>
+                    <input v-model="studentFilters.company_q" type="text" class="form-control" placeholder="Company name">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Search by Position</label>
+                    <input v-model="studentFilters.title_q" type="text" class="form-control" placeholder="Role title">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Search by Skills</label>
+                    <input v-model="studentFilters.skill_q" type="text" class="form-control" placeholder="Required skills">
+                  </div>
+                  <div class="col-md-2 d-grid">
+                    <button type="button" class="btn btn-primary" @click="loadStudentDashboard">Search</button>
+                  </div>
+                  <div class="col-md-2 d-grid">
+                    <button type="button" class="btn btn-outline-secondary" @click="resetStudentFilters">Reset</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row g-4">
+                <div class="col-12">
+                  <h3 class="h6">Approved Job Postings</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Role</th>
+                          <th>Company</th>
+                          <th>Skills</th>
+                          <th>Deadline</th>
+                          <th class="text-end">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="drive in studentState.available_drives" :key="drive.id">
+                          <td>
+                            <div class="fw-semibold">[[ drive.title ]]</div>
+                            <div class="small text-secondary">[[ drive.location || 'Location not specified' ]]</div>
+                          </td>
+                          <td>
+                            <div>[[ drive.company_name || 'Unknown company' ]]</div>
+                            <div class="small text-secondary">[[ drive.industry || 'Industry not provided' ]]</div>
+                          </td>
+                          <td>[[ drive.skills_required || 'Skills not specified' ]]</td>
+                          <td>[[ drive.application_deadline ]]</td>
+                          <td class="text-end">
+                            <button
+                              type="button"
+                              class="btn btn-sm btn-outline-primary"
+                              :disabled="drive.has_applied"
+                              @click="applyToDrive(drive.id)"
+                            >
+                              [[ drive.has_applied ? 'Applied' : 'Apply' ]]
+                            </button>
+                          </td>
+                        </tr>
+                        <tr v-if="!studentState.available_drives.length">
+                          <td colspan="5" class="text-center text-secondary py-3">No approved job postings match the current filters.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <h3 class="h6">Application History</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Role</th>
+                          <th>Status</th>
+                          <th>Feedback</th>
+                          <th>Interview</th>
+                          <th class="text-end">Document</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="application in studentState.applications" :key="application.id">
+                          <td>
+                            <div class="fw-semibold">[[ application.drive_title || 'Unknown role' ]]</div>
+                            <div class="small text-secondary">[[ application.company_name || 'Unknown company' ]]</div>
+                          </td>
+                          <td class="text-capitalize">[[ application.status ]]</td>
+                          <td>[[ application.feedback || 'No feedback yet' ]]</td>
+                          <td>
+                            <div v-if="application.interview_schedule">
+                              <div class="small">[[ application.interview_schedule.scheduled_for ]]</div>
+                              <div class="small text-secondary">[[ application.interview_schedule.mode || 'Mode TBD' ]]</div>
+                            </div>
+                            <div v-else class="small text-secondary">Not scheduled yet</div>
+                          </td>
+                          <td class="text-end">
+                            <a
+                              v-if="application.can_download_offer_letter"
+                              class="btn btn-sm btn-outline-success"
+                              :href="`/api/student/applications/${application.id}/offer-letter`"
+                            >
+                              Download
+                            </a>
+                            <span v-else class="small text-secondary">Not available</span>
+                          </td>
+                        </tr>
+                        <tr v-if="!studentState.applications.length">
+                          <td colspan="5" class="text-center text-secondary py-3">No applications submitted yet.</td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>

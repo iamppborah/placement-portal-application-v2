@@ -30,6 +30,7 @@ def serialize_user(user: User) -> dict:
             "graduation_year": user.student_profile.graduation_year,
             "cgpa": float(user.student_profile.cgpa) if user.student_profile.cgpa is not None else None,
             "skills": user.student_profile.skills,
+            "resume_filename": user.student_profile.resume_filename,
             "experience_summary": user.student_profile.experience_summary,
         }
 
