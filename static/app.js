@@ -69,6 +69,7 @@ createApp({
         companies: [],
         drives: [],
         applications: [],
+        placements: [],
       },
       adminFilters: {
         student_q: "",
@@ -82,9 +83,11 @@ createApp({
         },
         drives: [],
         applications: [],
+        placements: [],
       },
       companyApplicationForms: {},
       companyInterviewForms: {},
+      companyPlacementForms: {},
       studentProfileForm: {
         full_name: "",
         phone: "",
@@ -109,6 +112,7 @@ createApp({
         },
         available_drives: [],
         applications: [],
+        placements: [],
       },
       studentFilters: {
         company_q: "",
@@ -131,6 +135,7 @@ createApp({
         { label: "Job Postings", value: this.companyState.summary.drive_count },
         { label: "Applicants", value: this.companyState.summary.applicant_count },
         { label: "Shortlisted Pipeline", value: this.companyState.summary.shortlisted_candidate_count },
+        { label: "Placements", value: this.companyState.placements.length },
       ];
     },
     studentCards() {
@@ -138,6 +143,7 @@ createApp({
         { label: "Available Jobs", value: this.studentState.summary.available_drive_count },
         { label: "Applications", value: this.studentState.summary.application_count },
         { label: "Offers", value: this.studentState.summary.offer_count },
+        { label: "Placements", value: this.studentState.placements.length },
       ];
     },
   },
@@ -441,6 +447,7 @@ createApp({
     initializeCompanyForms(applications) {
       this.companyApplicationForms = {};
       this.companyInterviewForms = {};
+      this.companyPlacementForms = {};
 
       applications.forEach((application) => {
         this.companyApplicationForms[application.id] = {
@@ -452,6 +459,9 @@ createApp({
           meeting_link: application.interview_schedule?.meeting_link || "",
           interviewer_name: application.interview_schedule?.interviewer_name || "",
           notes: application.interview_schedule?.notes || "",
+        };
+        this.companyPlacementForms[application.id] = {
+          joining_date: application.placement?.joining_date || "",
         };
       });
     },
@@ -494,6 +504,7 @@ createApp({
           body: JSON.stringify({
             action,
             feedback: this.companyApplicationForms[applicationId]?.feedback || "",
+            joining_date: this.companyPlacementForms[applicationId]?.joining_date || "",
           }),
         });
         this.setFlash(payload.message, "success");

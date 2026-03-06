@@ -7,6 +7,7 @@ from extensions import db
 from models import (
     AccountStatus,
     Application,
+    Placement,
     ApprovalStatus,
     CompanyProfile,
     DriveStatus,
@@ -16,7 +17,7 @@ from models import (
     UserRole,
 )
 from services.auth import api_login_required
-from services.serializers import serialize_application, serialize_drive, serialize_user
+from services.serializers import serialize_application, serialize_drive, serialize_placement, serialize_user
 
 
 admin_api = Blueprint("admin_api", __name__, url_prefix="/api/admin")
@@ -49,8 +50,24 @@ def dashboard():
             joinedload(Application.drive)
             .joinedload(PlacementDrive.company)
             .joinedload(User.company_profile),
+            joinedload(Application.placement)
+            .joinedload(Placement.student)
+            .joinedload(User.student_profile),
+            joinedload(Application.placement)
+            .joinedload(Placement.company)
+            .joinedload(User.company_profile),
+            joinedload(Application.placement).joinedload(Placement.drive),
         )
         .order_by(Application.applied_at.desc())
+        .all()
+    )
+    placements = (
+        Placement.query.options(
+            joinedload(Placement.student).joinedload(User.student_profile),
+            joinedload(Placement.company).joinedload(User.company_profile),
+            joinedload(Placement.drive),
+        )
+        .order_by(Placement.created_at.desc())
         .all()
     )
 
@@ -71,6 +88,7 @@ def dashboard():
             "companies": [serialize_user(company) for company in companies],
             "drives": [serialize_drive(drive) for drive in drives],
             "applications": [serialize_application(application) for application in applications],
+            "placements": [serialize_placement(placement) for placement in placements],
         }
     )
 

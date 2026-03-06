@@ -11,12 +11,14 @@ from models import (
     ApplicationStatus,
     DriveStatus,
     InterviewSchedule,
+    Placement,
     PlacementDrive,
+    PlacementStatus,
     User,
     UserRole,
 )
 from services.auth import api_login_required
-from services.serializers import serialize_application, serialize_drive, serialize_user
+from services.serializers import serialize_application, serialize_drive, serialize_placement, serialize_user
 
 
 company_api = Blueprint("company_api", __name__, url_prefix="/api/company")
@@ -28,6 +30,7 @@ def dashboard():
     company = User.query.options(joinedload(User.company_profile)).filter_by(id=g.current_user.id).first()
     drives = load_company_drives(g.current_user.id)
     applications = load_company_applications(g.current_user.id)
+    placements = load_company_placements(g.current_user.id)
 
     return jsonify(
         {
@@ -48,6 +51,7 @@ def dashboard():
             },
             "drives": [serialize_drive(drive) for drive in drives],
             "applications": [serialize_application(application) for application in applications],
+            "placements": [serialize_placement(placement) for placement in placements],
         }
     )
 
@@ -121,13 +125,19 @@ def update_application_status(application_id: int):
         "shortlist": ApplicationStatus.SHORTLISTED,
         "selected": ApplicationStatus.OFFER,
         "offer": ApplicationStatus.OFFER,
+        "placed": ApplicationStatus.PLACED,
         "reject": ApplicationStatus.REJECTED,
     }
     if action not in mapping:
-        return jsonify({"error": "Action must be shortlist, selected, offer, or reject."}), 400
+        return jsonify({"error": "Action must be shortlist, selected, offer, placed, or reject."}), 400
 
     application.status = mapping[action]
     application.feedback = feedback
+    sync_placement_record(
+        company_id=g.current_user.id,
+        application=application,
+        joining_date=parse_optional_date(payload.get("joining_date")),
+    )
     db.session.commit()
 
     return jsonify(
@@ -205,6 +215,11 @@ def load_company_applications(company_id: int) -> list[Application]:
             joinedload(Application.student).joinedload(User.student_profile),
             joinedload(Application.drive).joinedload(PlacementDrive.company).joinedload(User.company_profile),
             joinedload(Application.interview_schedule),
+            joinedload(Application.placement)
+            .joinedload(Placement.student)
+            .joinedload(User.student_profile),
+            joinedload(Application.placement).joinedload(Placement.company).joinedload(User.company_profile),
+            joinedload(Application.placement).joinedload(Placement.drive),
         )
         .join(PlacementDrive, Application.drive_id == PlacementDrive.id)
         .filter(PlacementDrive.company_id == company_id)
@@ -219,11 +234,58 @@ def load_company_application(company_id: int, application_id: int) -> Applicatio
             joinedload(Application.student).joinedload(User.student_profile),
             joinedload(Application.drive).joinedload(PlacementDrive.company).joinedload(User.company_profile),
             joinedload(Application.interview_schedule),
+            joinedload(Application.placement)
+            .joinedload(Placement.student)
+            .joinedload(User.student_profile),
+            joinedload(Application.placement).joinedload(Placement.company).joinedload(User.company_profile),
+            joinedload(Application.placement).joinedload(Placement.drive),
         )
         .join(PlacementDrive, Application.drive_id == PlacementDrive.id)
         .filter(Application.id == application_id, PlacementDrive.company_id == company_id)
         .first()
     )
+
+
+def load_company_placements(company_id: int) -> list[Placement]:
+    return (
+        Placement.query.options(
+            joinedload(Placement.student).joinedload(User.student_profile),
+            joinedload(Placement.company).joinedload(User.company_profile),
+            joinedload(Placement.drive),
+        )
+        .filter_by(company_id=company_id)
+        .order_by(Placement.created_at.desc())
+        .all()
+    )
+
+
+def sync_placement_record(company_id: int, application: Application, joining_date: date | None) -> None:
+    if application.status == ApplicationStatus.PLACED:
+        if application.placement is None:
+            application.placement = Placement(
+                student_id=application.student_id,
+                company_id=company_id,
+                drive_id=application.drive_id,
+                position_title=application.drive.title if application.drive else "Placement Role",
+                salary_package=application.drive.salary_package if application.drive else None,
+                joining_date=joining_date,
+                status=PlacementStatus.ACTIVE,
+            )
+            return
+
+        application.placement.student_id = application.student_id
+        application.placement.company_id = company_id
+        application.placement.drive_id = application.drive_id
+        application.placement.position_title = application.drive.title if application.drive else application.placement.position_title
+        application.placement.salary_package = (
+            application.drive.salary_package if application.drive else application.placement.salary_package
+        )
+        application.placement.joining_date = joining_date
+        application.placement.status = PlacementStatus.ACTIVE
+        return
+
+    if application.placement is not None and application.placement.status == PlacementStatus.ACTIVE:
+        application.placement.status = PlacementStatus.WITHDRAWN
 
 
 def parse_required_date(raw_value: str | None) -> date | None:
@@ -256,6 +318,20 @@ def parse_required_datetime(raw_value: str | None) -> datetime | None:
         return parsed.replace(tzinfo=UTC)
 
     return parsed
+
+
+def parse_optional_date(raw_value: str | None) -> date | None:
+    if raw_value is None:
+        return None
+
+    text = str(raw_value).strip()
+    if not text:
+        return None
+
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        return None
 
 
 def clean_optional(raw_value) -> str | None:

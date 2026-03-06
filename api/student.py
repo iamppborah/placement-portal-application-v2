@@ -11,6 +11,7 @@ from models import (
     AccountStatus,
     Application,
     ApplicationStatus,
+    Placement,
     ApprovalStatus,
     CompanyProfile,
     DriveStatus,
@@ -19,7 +20,7 @@ from models import (
     UserRole,
 )
 from services.auth import api_login_required
-from services.serializers import serialize_application, serialize_drive, serialize_user
+from services.serializers import serialize_application, serialize_drive, serialize_placement, serialize_user
 
 
 student_api = Blueprint("student_api", __name__, url_prefix="/api/student")
@@ -35,6 +36,7 @@ def dashboard():
 
     drives = load_visible_drives(company_query, title_query, skill_query)
     applications = load_student_applications(g.current_user.id)
+    placements = load_student_placements(g.current_user.id)
     applied_drive_ids = {application.drive_id for application in applications}
 
     serialized_drives = []
@@ -70,6 +72,7 @@ def dashboard():
             },
             "available_drives": serialized_drives,
             "applications": serialized_applications,
+            "placements": [serialize_placement(placement) for placement in placements],
         }
     )
 
@@ -227,6 +230,13 @@ def load_student_applications(student_id: int) -> list[Application]:
             joinedload(Application.student).joinedload(User.student_profile),
             joinedload(Application.drive).joinedload(PlacementDrive.company).joinedload(User.company_profile),
             joinedload(Application.interview_schedule),
+            joinedload(Application.placement)
+            .joinedload(Placement.student)
+            .joinedload(User.student_profile),
+            joinedload(Application.placement)
+            .joinedload(Placement.company)
+            .joinedload(User.company_profile),
+            joinedload(Application.placement).joinedload(Placement.drive),
         )
         .filter_by(student_id=student_id)
         .order_by(Application.applied_at.desc())
@@ -240,9 +250,29 @@ def load_student_application(student_id: int, application_id: int) -> Applicatio
             joinedload(Application.student).joinedload(User.student_profile),
             joinedload(Application.drive).joinedload(PlacementDrive.company).joinedload(User.company_profile),
             joinedload(Application.interview_schedule),
+            joinedload(Application.placement)
+            .joinedload(Placement.student)
+            .joinedload(User.student_profile),
+            joinedload(Application.placement)
+            .joinedload(Placement.company)
+            .joinedload(User.company_profile),
+            joinedload(Application.placement).joinedload(Placement.drive),
         )
         .filter_by(student_id=student_id, id=application_id)
         .first()
+    )
+
+
+def load_student_placements(student_id: int) -> list[Placement]:
+    return (
+        Placement.query.options(
+            joinedload(Placement.student).joinedload(User.student_profile),
+            joinedload(Placement.company).joinedload(User.company_profile),
+            joinedload(Placement.drive),
+        )
+        .filter_by(student_id=student_id)
+        .order_by(Placement.created_at.desc())
+        .all()
     )
 
 

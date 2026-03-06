@@ -1,4 +1,4 @@
-from models import Application, InterviewSchedule, PlacementDrive, User, UserRole
+from models import Application, InterviewSchedule, Placement, PlacementDrive, User, UserRole
 
 
 def serialize_user(user: User) -> dict:
@@ -77,6 +77,38 @@ def serialize_interview_schedule(schedule: InterviewSchedule | None) -> dict | N
     }
 
 
+def serialize_placement(placement: Placement | None) -> dict | None:
+    if placement is None:
+        return None
+
+    student_identifier = None
+    student_name = None
+    if placement.student and placement.student.student_profile is not None:
+        student_identifier = placement.student.student_profile.student_identifier
+        student_name = placement.student.full_name
+
+    company_name = None
+    if placement.company and placement.company.company_profile is not None:
+        company_name = placement.company.company_profile.company_name
+
+    return {
+        "id": placement.id,
+        "application_id": placement.application_id,
+        "student_id": placement.student_id,
+        "student_name": student_name,
+        "student_identifier": student_identifier,
+        "company_id": placement.company_id,
+        "company_name": company_name,
+        "drive_id": placement.drive_id,
+        "drive_title": placement.drive.title if placement.drive else None,
+        "position_title": placement.position_title,
+        "salary_package": placement.salary_package,
+        "joining_date": placement.joining_date.isoformat() if placement.joining_date else None,
+        "status": placement.status.value,
+        "created_at": placement.created_at.isoformat(),
+    }
+
+
 def serialize_application(application: Application) -> dict:
     student_name = application.student.full_name if application.student else None
     student_identifier = None
@@ -109,4 +141,5 @@ def serialize_application(application: Application) -> dict:
             else None
         ),
         "interview_schedule": serialize_interview_schedule(application.interview_schedule),
+        "placement": serialize_placement(application.placement),
     }

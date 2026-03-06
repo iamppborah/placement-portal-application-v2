@@ -476,6 +476,38 @@
                     </table>
                   </div>
                 </div>
+
+                <div class="col-12">
+                  <h3 class="h6">Placement History</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Student</th>
+                          <th>Company</th>
+                          <th>Role</th>
+                          <th>Joining Date</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="placement in adminState.placements" :key="placement.id">
+                          <td>
+                            <div class="fw-semibold">[[ placement.student_name || 'Unknown student' ]]</div>
+                            <div class="small text-secondary">[[ placement.student_identifier || 'ID unavailable' ]]</div>
+                          </td>
+                          <td>[[ placement.company_name || 'Unknown company' ]]</td>
+                          <td>[[ placement.position_title || placement.drive_title || 'Unknown role' ]]</td>
+                          <td>[[ placement.joining_date || 'Not shared' ]]</td>
+                          <td class="text-capitalize">[[ placement.status ]]</td>
+                        </tr>
+                        <tr v-if="!adminState.placements.length">
+                          <td colspan="5" class="text-center text-secondary py-3">No placement records yet.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -487,7 +519,7 @@
               <div class="text-secondary small mb-4">[[ currentUser.email ]]</div>
 
               <div class="row g-3 mb-4">
-                <div class="col-md-4" v-for="card in companyCards" :key="card.label">
+                <div class="col-sm-6 col-lg-3" v-for="card in companyCards" :key="card.label">
                   <div class="border rounded p-3 bg-white">
                     <div class="small text-secondary">[[ card.label ]]</div>
                     <div class="h4 mb-0">[[ card.value ]]</div>
@@ -658,12 +690,22 @@
                             </div>
                           </td>
                           <td class="text-end" style="min-width: 16rem;">
+                            <div class="mb-2">
+                              <input
+                                v-model="companyPlacementForms[application.id].joining_date"
+                                type="date"
+                                class="form-control form-control-sm"
+                              >
+                            </div>
                             <div class="d-inline-flex flex-wrap gap-2 justify-content-end">
                               <button type="button" class="btn btn-sm btn-outline-primary" @click="updateCompanyApplicationStatus(application.id, 'shortlist')">
                                 Shortlist
                               </button>
                               <button type="button" class="btn btn-sm btn-outline-success" @click="updateCompanyApplicationStatus(application.id, 'selected')">
                                 Selected
+                              </button>
+                              <button type="button" class="btn btn-sm btn-success" @click="updateCompanyApplicationStatus(application.id, 'placed')">
+                                Mark Placed
                               </button>
                               <button type="button" class="btn btn-sm btn-outline-danger" @click="updateCompanyApplicationStatus(application.id, 'reject')">
                                 Reject
@@ -681,6 +723,38 @@
                     </table>
                   </div>
                 </div>
+
+                <div class="col-12">
+                  <h3 class="h6">Placement History</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Student</th>
+                          <th>Role</th>
+                          <th>Package</th>
+                          <th>Joining Date</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="placement in companyState.placements" :key="placement.id">
+                          <td>
+                            <div class="fw-semibold">[[ placement.student_name || 'Unknown student' ]]</div>
+                            <div class="small text-secondary">[[ placement.student_identifier || 'ID unavailable' ]]</div>
+                          </td>
+                          <td>[[ placement.position_title || placement.drive_title || 'Unknown role' ]]</td>
+                          <td>[[ placement.salary_package || 'Not shared' ]]</td>
+                          <td>[[ placement.joining_date || 'Not shared' ]]</td>
+                          <td class="text-capitalize">[[ placement.status ]]</td>
+                        </tr>
+                        <tr v-if="!companyState.placements.length">
+                          <td colspan="5" class="text-center text-secondary py-3">No placements recorded yet.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -692,7 +766,7 @@
               <div class="text-secondary small mb-4">[[ currentUser.student_profile.student_identifier ]]</div>
 
               <div class="row g-3 mb-4">
-                <div class="col-md-4" v-for="card in studentCards" :key="card.label">
+                <div class="col-sm-6 col-lg-3" v-for="card in studentCards" :key="card.label">
                   <div class="border rounded p-3 bg-white">
                     <div class="small text-secondary">[[ card.label ]]</div>
                     <div class="h4 mb-0">[[ card.value ]]</div>
@@ -862,6 +936,35 @@
                         </tr>
                         <tr v-if="!studentState.applications.length">
                           <td colspan="5" class="text-center text-secondary py-3">No applications submitted yet.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <h3 class="h6">Placement History</h3>
+                  <div class="table-responsive border rounded bg-white">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Company</th>
+                          <th>Role</th>
+                          <th>Package</th>
+                          <th>Joining Date</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="placement in studentState.placements" :key="placement.id">
+                          <td>[[ placement.company_name || 'Unknown company' ]]</td>
+                          <td>[[ placement.position_title || placement.drive_title || 'Unknown role' ]]</td>
+                          <td>[[ placement.salary_package || 'Not shared' ]]</td>
+                          <td>[[ placement.joining_date || 'Not shared' ]]</td>
+                          <td class="text-capitalize">[[ placement.status ]]</td>
+                        </tr>
+                        <tr v-if="!studentState.placements.length">
+                          <td colspan="5" class="text-center text-secondary py-3">No placement history available yet.</td>
                         </tr>
                       </tbody>
                     </table>

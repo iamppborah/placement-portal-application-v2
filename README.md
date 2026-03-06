@@ -12,8 +12,9 @@ Current scope:
 - admin dashboard management for companies, students, drives, and applications
 - company dashboard workflow for job postings, applicants, interview scheduling, and status updates
 - student dashboard workflow for profile updates, approved job search, applications, and offer downloads
+- placement tracking with placement history, final-stage status changes, and shared visibility across roles
 - minimal Vue-on-CDN entry shell for admin, company, and student flows
-- verification tests for Milestone 1 through Milestone 5
+- verification tests for Milestone 1 through Milestone 6
 
 ## Run Locally
 
