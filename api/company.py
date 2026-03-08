@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from pathlib import Path
 
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, g, jsonify, request, send_file
 from sqlalchemy.orm import joinedload
 
 from extensions import db
 from models import (
     Application,
     ApplicationStatus,
+    ArtifactType,
     DriveStatus,
+    GeneratedArtifact,
     InterviewSchedule,
+    NotificationLog,
     Placement,
     PlacementDrive,
     PlacementStatus,
@@ -18,7 +22,14 @@ from models import (
     UserRole,
 )
 from services.auth import api_login_required
-from services.serializers import serialize_application, serialize_drive, serialize_placement, serialize_user
+from services.serializers import (
+    serialize_application,
+    serialize_drive,
+    serialize_generated_artifact,
+    serialize_notification,
+    serialize_placement,
+    serialize_user,
+)
 
 
 company_api = Blueprint("company_api", __name__, url_prefix="/api/company")
@@ -52,6 +63,24 @@ def dashboard():
             "drives": [serialize_drive(drive) for drive in drives],
             "applications": [serialize_application(application) for application in applications],
             "placements": [serialize_placement(placement) for placement in placements],
+            "notifications": [
+                serialize_notification(notification)
+                for notification in NotificationLog.query.options(joinedload(NotificationLog.artifact))
+                .filter_by(recipient_user_id=g.current_user.id)
+                .order_by(NotificationLog.created_at.desc())
+                .limit(10)
+                .all()
+            ],
+            "exports": [
+                serialize_generated_artifact(artifact)
+                for artifact in GeneratedArtifact.query.filter_by(
+                    owner_user_id=g.current_user.id,
+                    artifact_type=ArtifactType.COMPANY_HISTORY_EXPORT,
+                )
+                .order_by(GeneratedArtifact.created_at.desc())
+                .limit(10)
+                .all()
+            ],
         }
     )
 
@@ -146,6 +175,29 @@ def update_application_status(application_id: int):
             "application": serialize_application(application),
         }
     )
+
+
+@company_api.post("/exports/history")
+@api_login_required(UserRole.COMPANY, company_must_be_approved=True)
+def trigger_company_history_export():
+    from jobs.tasks import export_company_history
+
+    result = export_company_history.delay(g.current_user.id)
+    return jsonify({"message": "Company history export job triggered.", "task_id": result.id}), 202
+
+
+@company_api.get("/exports/<int:artifact_id>/download")
+@api_login_required(UserRole.COMPANY, company_must_be_approved=True)
+def download_company_export(artifact_id: int):
+    artifact = GeneratedArtifact.query.filter_by(
+        id=artifact_id,
+        owner_user_id=g.current_user.id,
+        artifact_type=ArtifactType.COMPANY_HISTORY_EXPORT,
+    ).first()
+    if artifact is None:
+        return jsonify({"error": "Export not found."}), 404
+
+    return send_file(Path(artifact.file_path), mimetype=artifact.mime_type, as_attachment=True, download_name=artifact.file_name)
 
 
 @company_api.post("/applications/<int:application_id>/interview-schedule")

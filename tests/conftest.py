@@ -14,6 +14,7 @@ from services.bootstrap import bootstrap_database
 
 def build_test_config(tmp_path):
     database_path = tmp_path / "test.sqlite3"
+    generated_dir = tmp_path / "generated"
 
     class TestConfig:
         TESTING = True
@@ -22,9 +23,23 @@ def build_test_config(tmp_path):
         SQLALCHEMY_TRACK_MODIFICATIONS = False
         APP_NAME = "Placement Portal Application V2"
         API_PREFIX = "/api"
+        GENERATED_DIR = generated_dir
+        REPORTS_DIR = generated_dir / "reports"
+        EXPORTS_DIR = generated_dir / "exports"
         ADMIN_NAME = "Placement Admin"
         ADMIN_EMAIL = "admin@placement-v2.local"
         ADMIN_PASSWORD = "admin123"
+        REDIS_URL = "redis://127.0.0.1:6379/15"
+        CELERY_BROKER_URL = "memory://"
+        CELERY_RESULT_BACKEND = "cache+memory://"
+        CELERY_TASK_ALWAYS_EAGER = True
+        CELERY_TASK_STORE_EAGER_RESULT = False
+        CELERY_TIMEZONE = "Asia/Kolkata"
+        DAILY_REMINDER_HOUR = 9
+        DAILY_REMINDER_MINUTE = 0
+        MONTHLY_REPORT_HOUR = 8
+        MONTHLY_REPORT_MINUTE = 0
+        REMINDER_LOOKAHEAD_DAYS = 3
 
     return TestConfig
 

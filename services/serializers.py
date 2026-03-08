@@ -1,4 +1,13 @@
-from models import Application, InterviewSchedule, Placement, PlacementDrive, User, UserRole
+from models import (
+    Application,
+    GeneratedArtifact,
+    InterviewSchedule,
+    NotificationLog,
+    Placement,
+    PlacementDrive,
+    User,
+    UserRole,
+)
 
 
 def serialize_user(user: User) -> dict:
@@ -106,6 +115,39 @@ def serialize_placement(placement: Placement | None) -> dict | None:
         "joining_date": placement.joining_date.isoformat() if placement.joining_date else None,
         "status": placement.status.value,
         "created_at": placement.created_at.isoformat(),
+    }
+
+
+def serialize_generated_artifact(artifact: GeneratedArtifact | None) -> dict | None:
+    if artifact is None:
+        return None
+
+    return {
+        "id": artifact.id,
+        "owner_user_id": artifact.owner_user_id,
+        "artifact_type": artifact.artifact_type.value,
+        "status": artifact.status.value,
+        "title": artifact.title,
+        "file_name": artifact.file_name,
+        "mime_type": artifact.mime_type,
+        "created_at": artifact.created_at.isoformat(),
+        "completed_at": artifact.completed_at.isoformat(),
+    }
+
+
+def serialize_notification(notification: NotificationLog | None) -> dict | None:
+    if notification is None:
+        return None
+
+    return {
+        "id": notification.id,
+        "recipient_user_id": notification.recipient_user_id,
+        "channel": notification.channel.value,
+        "notification_type": notification.notification_type.value,
+        "subject": notification.subject,
+        "message": notification.message,
+        "created_at": notification.created_at.isoformat(),
+        "artifact": serialize_generated_artifact(notification.artifact),
     }
 
 

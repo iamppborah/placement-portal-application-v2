@@ -13,14 +13,22 @@ Current scope:
 - company dashboard workflow for job postings, applicants, interview scheduling, and status updates
 - student dashboard workflow for profile updates, approved job search, applications, and offer downloads
 - placement tracking with placement history, final-stage status changes, and shared visibility across roles
+- Celery background jobs for reminders, monthly reports, and async CSV exports with Redis-backed configuration
 - minimal Vue-on-CDN entry shell for admin, company, and student flows
-- verification tests for Milestone 1 through Milestone 6
+- verification tests for Milestone 1 through Milestone 7
 
 ## Run Locally
 
 ```bash
 uv sync
 uv run python app.py
+```
+
+Background job processes for Milestone 7:
+
+```bash
+redis-server
+uv run celery -A celery_worker.celery_app worker --beat --loglevel=info
 ```
 
 Open the app at:

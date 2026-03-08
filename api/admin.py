@@ -1,12 +1,17 @@
+from pathlib import Path
+
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request, send_file
 
 from extensions import db
 from models import (
     AccountStatus,
     Application,
+    ArtifactType,
+    GeneratedArtifact,
+    NotificationLog,
     Placement,
     ApprovalStatus,
     CompanyProfile,
@@ -17,7 +22,14 @@ from models import (
     UserRole,
 )
 from services.auth import api_login_required
-from services.serializers import serialize_application, serialize_drive, serialize_placement, serialize_user
+from services.serializers import (
+    serialize_application,
+    serialize_drive,
+    serialize_generated_artifact,
+    serialize_notification,
+    serialize_placement,
+    serialize_user,
+)
 
 
 admin_api = Blueprint("admin_api", __name__, url_prefix="/api/admin")
@@ -70,6 +82,24 @@ def dashboard():
         .order_by(Placement.created_at.desc())
         .all()
     )
+    notifications = (
+        NotificationLog.query.options(
+            joinedload(NotificationLog.artifact),
+        )
+        .filter_by(recipient_user_id=g.current_user.id)
+        .order_by(NotificationLog.created_at.desc())
+        .limit(10)
+        .all()
+    )
+    reports = (
+        GeneratedArtifact.query.filter_by(
+            owner_user_id=g.current_user.id,
+            artifact_type=ArtifactType.MONTHLY_ADMIN_REPORT,
+        )
+        .order_by(GeneratedArtifact.created_at.desc())
+        .limit(10)
+        .all()
+    )
 
     return jsonify(
         {
@@ -89,6 +119,8 @@ def dashboard():
             "drives": [serialize_drive(drive) for drive in drives],
             "applications": [serialize_application(application) for application in applications],
             "placements": [serialize_placement(placement) for placement in placements],
+            "notifications": [serialize_notification(notification) for notification in notifications],
+            "reports": [serialize_generated_artifact(report) for report in reports],
         }
     )
 
@@ -235,6 +267,38 @@ def delete_application(application_id: int):
     db.session.delete(application)
     db.session.commit()
     return jsonify({"message": "Application removed successfully."}), 200
+
+
+@admin_api.post("/jobs/run-daily-reminders")
+@api_login_required(UserRole.ADMIN)
+def run_daily_reminders_job():
+    from jobs.tasks import send_daily_deadline_reminders
+
+    result = send_daily_deadline_reminders.delay()
+    return jsonify({"message": "Daily reminder job triggered.", "task_id": result.id}), 202
+
+
+@admin_api.post("/jobs/run-monthly-report")
+@api_login_required(UserRole.ADMIN)
+def run_monthly_report_job():
+    from jobs.tasks import generate_monthly_admin_report
+
+    result = generate_monthly_admin_report.delay()
+    return jsonify({"message": "Monthly report job triggered.", "task_id": result.id}), 202
+
+
+@admin_api.get("/reports/<int:artifact_id>/download")
+@api_login_required(UserRole.ADMIN)
+def download_report(artifact_id: int):
+    report = GeneratedArtifact.query.filter_by(
+        id=artifact_id,
+        owner_user_id=g.current_user.id,
+        artifact_type=ArtifactType.MONTHLY_ADMIN_REPORT,
+    ).first()
+    if report is None:
+        return jsonify({"error": "Report not found."}), 404
+
+    return send_file(Path(report.file_path), mimetype=report.mime_type, as_attachment=True, download_name=report.file_name)
 
 
 def build_student_query(search_text: str):

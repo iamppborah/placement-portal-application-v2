@@ -50,6 +50,29 @@ class PlacementStatus(str, Enum):
     WITHDRAWN = "withdrawn"
 
 
+class NotificationChannel(str, Enum):
+    EMAIL = "email"
+    CHAT = "chat"
+    IN_APP = "in_app"
+
+
+class NotificationType(str, Enum):
+    DAILY_REMINDER = "daily_reminder"
+    MONTHLY_REPORT = "monthly_report"
+    EXPORT_READY = "export_ready"
+
+
+class ArtifactType(str, Enum):
+    MONTHLY_ADMIN_REPORT = "monthly_admin_report"
+    STUDENT_APPLICATION_EXPORT = "student_application_export"
+    COMPANY_HISTORY_EXPORT = "company_history_export"
+
+
+class ArtifactStatus(str, Enum):
+    READY = "ready"
+    FAILED = "failed"
+
+
 class User(db.Model):
     __tablename__ = "users"
 
@@ -104,6 +127,18 @@ class User(db.Model):
         "Placement",
         back_populates="company",
         foreign_keys="Placement.company_id",
+    )
+    notifications = db.relationship(
+        "NotificationLog",
+        back_populates="recipient",
+        cascade="all, delete-orphan",
+        foreign_keys="NotificationLog.recipient_user_id",
+    )
+    generated_artifacts = db.relationship(
+        "GeneratedArtifact",
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        foreign_keys="GeneratedArtifact.owner_user_id",
     )
 
     def set_password(self, raw_password: str) -> None:
@@ -281,6 +316,58 @@ class Placement(db.Model):
     drive = db.relationship("PlacementDrive", back_populates="placements")
 
 
+class GeneratedArtifact(db.Model):
+    __tablename__ = "generated_artifacts"
+
+    id = db.Column(db.Integer, primary_key=True)
+    owner_user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    artifact_type = db.Column(
+        db.Enum(ArtifactType, name="artifact_type"),
+        nullable=False,
+        index=True,
+    )
+    status = db.Column(
+        db.Enum(ArtifactStatus, name="artifact_status"),
+        nullable=False,
+        default=ArtifactStatus.READY,
+        index=True,
+    )
+    title = db.Column(db.String(160), nullable=False)
+    file_name = db.Column(db.String(255), nullable=False)
+    file_path = db.Column(db.String(500), nullable=False)
+    mime_type = db.Column(db.String(120), nullable=False, default="text/plain")
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
+    completed_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
+
+    owner = db.relationship("User", back_populates="generated_artifacts", foreign_keys=[owner_user_id])
+    notifications = db.relationship("NotificationLog", back_populates="artifact")
+
+
+class NotificationLog(db.Model):
+    __tablename__ = "notification_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    recipient_user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    artifact_id = db.Column(db.Integer, db.ForeignKey("generated_artifacts.id"), nullable=True, index=True)
+    channel = db.Column(
+        db.Enum(NotificationChannel, name="notification_channel"),
+        nullable=False,
+        default=NotificationChannel.IN_APP,
+        index=True,
+    )
+    notification_type = db.Column(
+        db.Enum(NotificationType, name="notification_type"),
+        nullable=False,
+        index=True,
+    )
+    subject = db.Column(db.String(160), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
+
+    recipient = db.relationship("User", back_populates="notifications", foreign_keys=[recipient_user_id])
+    artifact = db.relationship("GeneratedArtifact", back_populates="notifications")
+
+
 __all__ = [
     "AccountStatus",
     "Application",
@@ -289,6 +376,12 @@ __all__ = [
     "CompanyProfile",
     "DriveStatus",
     "InterviewSchedule",
+    "ArtifactStatus",
+    "ArtifactType",
+    "GeneratedArtifact",
+    "NotificationChannel",
+    "NotificationLog",
+    "NotificationType",
     "Placement",
     "PlacementDrive",
     "PlacementStatus",

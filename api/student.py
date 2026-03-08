@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
+from pathlib import Path
 
 from flask import Blueprint, g, jsonify, request, send_file
 from sqlalchemy.orm import joinedload
@@ -11,6 +12,9 @@ from models import (
     AccountStatus,
     Application,
     ApplicationStatus,
+    ArtifactType,
+    GeneratedArtifact,
+    NotificationLog,
     Placement,
     ApprovalStatus,
     CompanyProfile,
@@ -20,7 +24,14 @@ from models import (
     UserRole,
 )
 from services.auth import api_login_required
-from services.serializers import serialize_application, serialize_drive, serialize_placement, serialize_user
+from services.serializers import (
+    serialize_application,
+    serialize_drive,
+    serialize_generated_artifact,
+    serialize_notification,
+    serialize_placement,
+    serialize_user,
+)
 
 
 student_api = Blueprint("student_api", __name__, url_prefix="/api/student")
@@ -73,6 +84,24 @@ def dashboard():
             "available_drives": serialized_drives,
             "applications": serialized_applications,
             "placements": [serialize_placement(placement) for placement in placements],
+            "notifications": [
+                serialize_notification(notification)
+                for notification in NotificationLog.query.options(joinedload(NotificationLog.artifact))
+                .filter_by(recipient_user_id=g.current_user.id)
+                .order_by(NotificationLog.created_at.desc())
+                .limit(10)
+                .all()
+            ],
+            "exports": [
+                serialize_generated_artifact(artifact)
+                for artifact in GeneratedArtifact.query.filter_by(
+                    owner_user_id=g.current_user.id,
+                    artifact_type=ArtifactType.STUDENT_APPLICATION_EXPORT,
+                )
+                .order_by(GeneratedArtifact.created_at.desc())
+                .limit(10)
+                .all()
+            ],
         }
     )
 
@@ -165,6 +194,29 @@ def download_offer_letter(application_id: int):
         as_attachment=True,
         download_name=file_name,
     )
+
+
+@student_api.post("/exports/applications")
+@api_login_required(UserRole.STUDENT)
+def trigger_student_application_export():
+    from jobs.tasks import export_student_application_history
+
+    result = export_student_application_history.delay(g.current_user.id)
+    return jsonify({"message": "Application export job triggered.", "task_id": result.id}), 202
+
+
+@student_api.get("/exports/<int:artifact_id>/download")
+@api_login_required(UserRole.STUDENT)
+def download_student_export(artifact_id: int):
+    artifact = GeneratedArtifact.query.filter_by(
+        id=artifact_id,
+        owner_user_id=g.current_user.id,
+        artifact_type=ArtifactType.STUDENT_APPLICATION_EXPORT,
+    ).first()
+    if artifact is None:
+        return jsonify({"error": "Export not found."}), 404
+
+    return send_file(Path(artifact.file_path), mimetype=artifact.mime_type, as_attachment=True, download_name=artifact.file_name)
 
 
 def load_visible_drives(company_query: str, title_query: str, skill_query: str) -> list[PlacementDrive]:

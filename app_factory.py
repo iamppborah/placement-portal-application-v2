@@ -18,8 +18,12 @@ def create_app(config_object=Config):
     app.config.from_object(config_object)
 
     ensure_database_parent_dir(app.config["SQLALCHEMY_DATABASE_URI"])
+    ensure_runtime_dirs(app)
 
     db.init_app(app)
+    from celery_app import init_celery
+
+    init_celery(app)
     app.before_request(load_current_user)
 
     register_blueprints(app)
@@ -66,3 +70,9 @@ def ensure_database_parent_dir(database_uri: str) -> None:
 
     database_path = Path(database_uri.replace("sqlite:///", ""))
     database_path.parent.mkdir(parents=True, exist_ok=True)
+
+
+def ensure_runtime_dirs(app) -> None:
+    Path(app.config["GENERATED_DIR"]).mkdir(parents=True, exist_ok=True)
+    Path(app.config["REPORTS_DIR"]).mkdir(parents=True, exist_ok=True)
+    Path(app.config["EXPORTS_DIR"]).mkdir(parents=True, exist_ok=True)

@@ -70,6 +70,8 @@ createApp({
         drives: [],
         applications: [],
         placements: [],
+        notifications: [],
+        reports: [],
       },
       adminFilters: {
         student_q: "",
@@ -84,6 +86,8 @@ createApp({
         drives: [],
         applications: [],
         placements: [],
+        notifications: [],
+        exports: [],
       },
       companyApplicationForms: {},
       companyInterviewForms: {},
@@ -113,6 +117,8 @@ createApp({
         available_drives: [],
         applications: [],
         placements: [],
+        notifications: [],
+        exports: [],
       },
       studentFilters: {
         company_q: "",
@@ -431,6 +437,28 @@ createApp({
       };
       await this.loadAdminDashboard();
     },
+    async runDailyReminderJob() {
+      try {
+        const payload = await this.api("/api/admin/jobs/run-daily-reminders", {
+          method: "POST",
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadAdminDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
+    async runMonthlyReportJob() {
+      try {
+        const payload = await this.api("/api/admin/jobs/run-monthly-report", {
+          method: "POST",
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadAdminDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
     resetCompanyDriveForm() {
       this.companyDriveForm = {
         title: "",
@@ -525,6 +553,17 @@ createApp({
         this.setFlash(error.message, "danger");
       }
     },
+    async triggerCompanyExport() {
+      try {
+        const payload = await this.api("/api/company/exports/history", {
+          method: "POST",
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadCompanyDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
+    },
     initializeStudentProfileForm(user) {
       const profile = user?.student_profile || {};
       this.studentProfileForm = {
@@ -570,6 +609,17 @@ createApp({
         skill_q: "",
       };
       await this.loadStudentDashboard();
+    },
+    async triggerStudentExport() {
+      try {
+        const payload = await this.api("/api/student/exports/applications", {
+          method: "POST",
+        });
+        this.setFlash(payload.message, "success");
+        await this.loadStudentDashboard();
+      } catch (error) {
+        this.setFlash(error.message, "danger");
+      }
     },
   },
   async mounted() {

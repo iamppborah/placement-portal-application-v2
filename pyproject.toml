@@ -5,8 +5,10 @@ description = "Placement Portal Application V2 backend foundation for MAD-II."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+  "celery>=5.6.2",
   "Flask>=3.1.0,<4",
   "Flask-SQLAlchemy>=3.1.1,<4",
+  "redis>=7.3.0",
 ]
 
 [dependency-groups]
