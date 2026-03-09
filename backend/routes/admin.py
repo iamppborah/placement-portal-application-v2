@@ -22,6 +22,13 @@ from backend.models import (
     UserRole,
 )
 from backend.services.auth import api_login_required
+from backend.services.cache import (
+    invalidate_admin_company_search_cache,
+    invalidate_admin_student_search_cache,
+    invalidate_student_job_listing_cache,
+    load_cached_admin_company_results,
+    load_cached_admin_student_results,
+)
 from backend.services.serializers import (
     serialize_application,
     serialize_drive,
@@ -46,8 +53,14 @@ def dashboard():
         .order_by(User.created_at.desc())
         .all()
     )
-    students = build_student_query(student_query).all()
-    companies = build_company_query(company_query).all()
+    students = load_cached_admin_student_results(
+        student_query,
+        lambda: [serialize_user(student) for student in build_student_query(student_query).all()],
+    )
+    companies = load_cached_admin_company_results(
+        company_query,
+        lambda: [serialize_user(company) for company in build_company_query(company_query).all()],
+    )
     drives = (
         PlacementDrive.query.options(
             joinedload(PlacementDrive.company).joinedload(User.company_profile),
@@ -114,8 +127,8 @@ def dashboard():
                 "company_q": company_query,
             },
             "pending_companies": [serialize_user(company) for company in pending_companies],
-            "students": [serialize_user(student) for student in students],
-            "companies": [serialize_user(company) for company in companies],
+            "students": students,
+            "companies": companies,
             "drives": [serialize_drive(drive) for drive in drives],
             "applications": [serialize_application(application) for application in applications],
             "placements": [serialize_placement(placement) for placement in placements],
@@ -141,6 +154,8 @@ def update_company_approval(user_id: int):
         ApprovalStatus.APPROVED if action == "approve" else ApprovalStatus.REJECTED
     )
     db.session.commit()
+    invalidate_admin_company_search_cache()
+    invalidate_student_job_listing_cache()
 
     return jsonify(
         {
@@ -172,6 +187,11 @@ def update_user_account_status(user_id: int):
 
     user.account_status = mapping[action]
     db.session.commit()
+    if user.role == UserRole.COMPANY:
+        invalidate_admin_company_search_cache()
+        invalidate_student_job_listing_cache()
+    else:
+        invalidate_admin_student_search_cache()
 
     return jsonify(
         {
@@ -193,6 +213,8 @@ def delete_company(user_id: int):
 
     db.session.delete(company)
     db.session.commit()
+    invalidate_admin_company_search_cache()
+    invalidate_student_job_listing_cache()
     return jsonify({"message": "Company profile removed successfully."}), 200
 
 
@@ -208,6 +230,7 @@ def delete_student(user_id: int):
 
     db.session.delete(student)
     db.session.commit()
+    invalidate_admin_student_search_cache()
     return jsonify({"message": "Student removed successfully."}), 200
 
 
@@ -233,6 +256,7 @@ def update_drive_status(drive_id: int):
 
     drive.status = mapping[action]
     db.session.commit()
+    invalidate_student_job_listing_cache()
 
     return jsonify(
         {
@@ -254,6 +278,7 @@ def delete_drive(drive_id: int):
 
     db.session.delete(drive)
     db.session.commit()
+    invalidate_student_job_listing_cache()
     return jsonify({"message": "Placement drive removed successfully."}), 200
 
 

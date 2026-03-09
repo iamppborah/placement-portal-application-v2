@@ -40,6 +40,12 @@ def build_test_config(tmp_path):
         MONTHLY_REPORT_HOUR = 8
         MONTHLY_REPORT_MINUTE = 0
         REMINDER_LOOKAHEAD_DAYS = 3
+        CACHE_BACKEND = "memory"
+        CACHE_REDIS_URL = "redis://127.0.0.1:6379/15"
+        CACHE_KEY_PREFIX = "placement_portal_v2_test"
+        CACHE_DEFAULT_TIMEOUT_SECONDS = 300
+        SEARCH_CACHE_TIMEOUT_SECONDS = 240
+        JOB_LISTING_CACHE_TIMEOUT_SECONDS = 180
 
     return TestConfig
 

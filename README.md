@@ -14,8 +14,9 @@ Current scope:
 - student dashboard workflow for profile updates, approved job search, applications, and offer downloads
 - placement tracking with placement history, final-stage status changes, and shared visibility across roles
 - Celery background jobs for reminders, monthly reports, and async CSV exports with Redis-backed configuration
+- Redis-backed caching for admin search and student job-listing APIs with explicit expiry and invalidation
 - minimal Vue-on-CDN entry shell for admin, company, and student flows
-- verification tests for Milestone 1 through Milestone 7
+- verification tests for Milestone 1 through Milestone 8
 
 ## Project Layout
 
@@ -25,6 +26,7 @@ Current scope:
 - `backend/models` contains the SQLAlchemy models
 - `backend/services` contains auth, bootstrap, serialization, and job-support helpers
 - `backend/jobs` contains Celery task definitions
+- `backend/cache_store.py` contains the cache backend and namespace versioning
 - `backend/app.py` contains the backend runtime entrypoint
 - root `app.py` and `celery_worker.py` are thin launchers for simple local commands
 

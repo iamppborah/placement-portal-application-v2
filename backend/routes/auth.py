@@ -4,6 +4,7 @@ from flask import Blueprint, jsonify, request
 
 from backend.models import AccountStatus, ApprovalStatus, StudentProfile, User, UserRole
 from backend.services.auth import current_user, login_user, logout_user
+from backend.services.cache import invalidate_admin_company_search_cache, invalidate_admin_student_search_cache
 from backend.services.serializers import serialize_user
 from backend.extensions import db
 
@@ -121,6 +122,7 @@ def register_student():
 
     db.session.add(student)
     db.session.commit()
+    invalidate_admin_student_search_cache()
 
     return jsonify({"message": "Student registration completed successfully."}), 201
 
@@ -170,6 +172,7 @@ def register_company():
 
     db.session.add(company)
     db.session.commit()
+    invalidate_admin_company_search_cache()
 
     return jsonify({"message": "Company registration submitted for admin approval."}), 201
 

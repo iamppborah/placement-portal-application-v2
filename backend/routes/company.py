@@ -22,6 +22,7 @@ from backend.models import (
     UserRole,
 )
 from backend.services.auth import api_login_required
+from backend.services.cache import invalidate_student_job_listing_cache
 from backend.services.serializers import (
     serialize_application,
     serialize_drive,
@@ -112,6 +113,7 @@ def create_drive():
     )
     db.session.add(drive)
     db.session.commit()
+    invalidate_student_job_listing_cache()
 
     drive = load_company_drive(g.current_user.id, drive.id)
     return jsonify({"message": "Placement drive created and sent for admin approval.", "drive": serialize_drive(drive)}), 201
@@ -137,6 +139,7 @@ def update_drive_status(drive_id: int):
         return jsonify({"error": "Action must be close or reopen."}), 400
 
     db.session.commit()
+    invalidate_student_job_listing_cache()
     return jsonify({"message": message, "drive": serialize_drive(drive)})
 
 

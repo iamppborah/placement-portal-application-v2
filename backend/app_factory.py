@@ -8,7 +8,7 @@ from backend.routes.company import company_api
 from backend.routes.main import main_api
 from backend.routes.student import student_api
 from backend.config import Config
-from backend.extensions import db
+from backend.extensions import cache, db
 from backend.project_settings import AppSettings
 from backend.services.auth import load_current_user
 from backend.services.bootstrap import bootstrap_database, register_cli_commands
@@ -27,6 +27,7 @@ def create_app(config_object=Config):
     ensure_runtime_dirs(app)
 
     db.init_app(app)
+    cache.init_app(app)
     from backend.celery_app import init_celery
 
     init_celery(app)

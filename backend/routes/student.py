@@ -24,6 +24,7 @@ from backend.models import (
     UserRole,
 )
 from backend.services.auth import api_login_required
+from backend.services.cache import invalidate_admin_student_search_cache, load_cached_student_job_listings
 from backend.services.serializers import (
     serialize_application,
     serialize_drive,
@@ -45,15 +46,20 @@ def dashboard():
     title_query = (request.args.get("title_q") or "").strip()
     skill_query = (request.args.get("skill_q") or "").strip()
 
-    drives = load_visible_drives(company_query, title_query, skill_query)
+    cached_drive_payloads = load_cached_student_job_listings(
+        company_query,
+        title_query,
+        skill_query,
+        lambda: [serialize_drive(drive) for drive in load_visible_drives(company_query, title_query, skill_query)],
+    )
     applications = load_student_applications(g.current_user.id)
     placements = load_student_placements(g.current_user.id)
     applied_drive_ids = {application.drive_id for application in applications}
 
     serialized_drives = []
-    for drive in drives:
-        payload = serialize_drive(drive)
-        payload["has_applied"] = drive.id in applied_drive_ids
+    for drive_payload in cached_drive_payloads:
+        payload = dict(drive_payload)
+        payload["has_applied"] = payload["id"] in applied_drive_ids
         serialized_drives.append(payload)
 
     serialized_applications = []
@@ -137,6 +143,7 @@ def update_profile():
     student.student_profile.experience_summary = clean_optional(payload.get("experience_summary"))
 
     db.session.commit()
+    invalidate_admin_student_search_cache()
     return jsonify({"message": "Student profile updated successfully.", "user": serialize_user(student)})
 
 
