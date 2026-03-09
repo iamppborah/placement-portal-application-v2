@@ -5,8 +5,8 @@ from sqlalchemy.orm import joinedload
 
 from flask import Blueprint, g, jsonify, request, send_file
 
-from extensions import db
-from models import (
+from backend.extensions import db
+from backend.models import (
     AccountStatus,
     Application,
     ArtifactType,
@@ -21,8 +21,8 @@ from models import (
     User,
     UserRole,
 )
-from services.auth import api_login_required
-from services.serializers import (
+from backend.services.auth import api_login_required
+from backend.services.serializers import (
     serialize_application,
     serialize_drive,
     serialize_generated_artifact,
@@ -272,7 +272,7 @@ def delete_application(application_id: int):
 @admin_api.post("/jobs/run-daily-reminders")
 @api_login_required(UserRole.ADMIN)
 def run_daily_reminders_job():
-    from jobs.tasks import send_daily_deadline_reminders
+    from backend.jobs.tasks import send_daily_deadline_reminders
 
     result = send_daily_deadline_reminders.delay()
     return jsonify({"message": "Daily reminder job triggered.", "task_id": result.id}), 202
@@ -281,7 +281,7 @@ def run_daily_reminders_job():
 @admin_api.post("/jobs/run-monthly-report")
 @api_login_required(UserRole.ADMIN)
 def run_monthly_report_job():
-    from jobs.tasks import generate_monthly_admin_report
+    from backend.jobs.tasks import generate_monthly_admin_report
 
     result = generate_monthly_admin_report.delay()
     return jsonify({"message": "Monthly report job triggered.", "task_id": result.id}), 202

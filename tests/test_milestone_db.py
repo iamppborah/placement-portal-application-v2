@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 
-from extensions import db
-from models import (
+from backend.extensions import db
+from backend.models import (
     Application,
     ApplicationStatus,
     ApprovalStatus,

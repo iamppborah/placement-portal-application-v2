@@ -1,5 +1,5 @@
-from extensions import db
-from models import Application, ApplicationStatus, DriveStatus, PlacementDrive, User
+from backend.extensions import db
+from backend.models import Application, ApplicationStatus, DriveStatus, PlacementDrive, User
 
 
 def login(client, role, email, password):

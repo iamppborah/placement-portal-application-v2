@@ -1,4 +1,4 @@
-from models import ApprovalStatus, User, UserRole
+from backend.models import ApprovalStatus, User, UserRole
 
 
 def login(client, role, email, password):

@@ -1,16 +1,7 @@
-from app_factory import create_app
-from project_settings import AppSettings
+from backend.app import app, main
 
 
-app = create_app()
-
-
-def main() -> None:
-    app.run(
-        host=AppSettings.HOST,
-        port=AppSettings.PORT,
-        debug=AppSettings.DEBUG,
-    )
+__all__ = ["app", "main"]
 
 
 if __name__ == "__main__":

@@ -7,9 +7,9 @@ from pathlib import Path
 from flask import current_app
 from sqlalchemy.orm import joinedload
 
-from celery_app import celery_app
-from extensions import db
-from models import (
+from backend.celery_app import celery_app
+from backend.extensions import db
+from backend.models import (
     AccountStatus,
     Application,
     ApprovalStatus,
@@ -23,10 +23,10 @@ from models import (
     NotificationChannel,
     NotificationType,
 )
-from services.job_support import create_generated_artifact, create_notification
+from backend.services.job_support import create_generated_artifact, create_notification
 
 
-@celery_app.task(name="jobs.tasks.send_daily_deadline_reminders")
+@celery_app.task(name="backend.jobs.tasks.send_daily_deadline_reminders")
 def send_daily_deadline_reminders() -> dict:
     today = date.today()
     deadline_end = today + timedelta(days=current_app.config["REMINDER_LOOKAHEAD_DAYS"])
@@ -88,7 +88,7 @@ def send_daily_deadline_reminders() -> dict:
     return {"notifications": notifications_sent}
 
 
-@celery_app.task(name="jobs.tasks.generate_monthly_admin_report")
+@celery_app.task(name="backend.jobs.tasks.generate_monthly_admin_report")
 def generate_monthly_admin_report() -> dict:
     admin = User.query.filter_by(role=UserRole.ADMIN).first()
     if admin is None:
@@ -151,7 +151,7 @@ def generate_monthly_admin_report() -> dict:
     return {"report_created": True, "artifact_id": artifact.id}
 
 
-@celery_app.task(name="jobs.tasks.export_student_application_history")
+@celery_app.task(name="backend.jobs.tasks.export_student_application_history")
 def export_student_application_history(student_id: int) -> dict:
     student = User.query.options(joinedload(User.student_profile)).filter_by(id=student_id, role=UserRole.STUDENT).first()
     if student is None or student.student_profile is None:
@@ -223,7 +223,7 @@ def export_student_application_history(student_id: int) -> dict:
     return {"export_created": True, "artifact_id": artifact.id}
 
 
-@celery_app.task(name="jobs.tasks.export_company_history")
+@celery_app.task(name="backend.jobs.tasks.export_company_history")
 def export_company_history(company_id: int) -> dict:
     company = User.query.options(joinedload(User.company_profile)).filter_by(id=company_id, role=UserRole.COMPANY).first()
     if company is None or company.company_profile is None:

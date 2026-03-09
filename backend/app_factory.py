@@ -2,26 +2,32 @@ from pathlib import Path
 
 from flask import Flask, jsonify, render_template
 
-from api.admin import admin_api
-from api.auth import auth_api
-from api.company import company_api
-from api.main import main_api
-from api.student import student_api
-from config import Config
-from extensions import db
-from services.auth import load_current_user
-from services.bootstrap import bootstrap_database, register_cli_commands
+from backend.routes.admin import admin_api
+from backend.routes.auth import auth_api
+from backend.routes.company import company_api
+from backend.routes.main import main_api
+from backend.routes.student import student_api
+from backend.config import Config
+from backend.extensions import db
+from backend.project_settings import AppSettings
+from backend.services.auth import load_current_user
+from backend.services.bootstrap import bootstrap_database, register_cli_commands
 
 
 def create_app(config_object=Config):
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        template_folder=str(AppSettings.TEMPLATES_DIR),
+        static_folder=str(AppSettings.STATIC_DIR),
+        static_url_path="/static",
+    )
     app.config.from_object(config_object)
 
     ensure_database_parent_dir(app.config["SQLALCHEMY_DATABASE_URI"])
     ensure_runtime_dirs(app)
 
     db.init_app(app)
-    from celery_app import init_celery
+    from backend.celery_app import init_celery
 
     init_celery(app)
     app.before_request(load_current_user)

@@ -16,14 +16,14 @@ def init_celery(flask_app) -> Celery:
         timezone=flask_app.config["CELERY_TIMEZONE"],
         beat_schedule={
             "daily-deadline-reminders": {
-                "task": "jobs.tasks.send_daily_deadline_reminders",
+                "task": "backend.jobs.tasks.send_daily_deadline_reminders",
                 "schedule": crontab(
                     hour=flask_app.config["DAILY_REMINDER_HOUR"],
                     minute=flask_app.config["DAILY_REMINDER_MINUTE"],
                 ),
             },
             "monthly-admin-report": {
-                "task": "jobs.tasks.generate_monthly_admin_report",
+                "task": "backend.jobs.tasks.generate_monthly_admin_report",
                 "schedule": crontab(
                     day_of_month=1,
                     hour=flask_app.config["MONTHLY_REPORT_HOUR"],
@@ -40,5 +40,5 @@ def init_celery(flask_app) -> Celery:
 
     celery_app.Task = FlaskTask
     celery_app.set_default()
-    celery_app.autodiscover_tasks(["jobs"])
+    celery_app.autodiscover_tasks(["backend.jobs"])
     return celery_app

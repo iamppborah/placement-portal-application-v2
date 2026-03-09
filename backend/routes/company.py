@@ -6,8 +6,8 @@ from pathlib import Path
 from flask import Blueprint, g, jsonify, request, send_file
 from sqlalchemy.orm import joinedload
 
-from extensions import db
-from models import (
+from backend.extensions import db
+from backend.models import (
     Application,
     ApplicationStatus,
     ArtifactType,
@@ -21,8 +21,8 @@ from models import (
     User,
     UserRole,
 )
-from services.auth import api_login_required
-from services.serializers import (
+from backend.services.auth import api_login_required
+from backend.services.serializers import (
     serialize_application,
     serialize_drive,
     serialize_generated_artifact,
@@ -180,7 +180,7 @@ def update_application_status(application_id: int):
 @company_api.post("/exports/history")
 @api_login_required(UserRole.COMPANY, company_must_be_approved=True)
 def trigger_company_history_export():
-    from jobs.tasks import export_company_history
+    from backend.jobs.tasks import export_company_history
 
     result = export_company_history.delay(g.current_user.id)
     return jsonify({"message": "Company history export job triggered.", "task_id": result.id}), 202

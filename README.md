@@ -17,6 +17,17 @@ Current scope:
 - minimal Vue-on-CDN entry shell for admin, company, and student flows
 - verification tests for Milestone 1 through Milestone 7
 
+## Project Layout
+
+- `frontend/src` contains the Vue entry script served by Flask
+- `frontend/templates` contains the single HTML entry template
+- `backend/routes` contains the Flask API blueprints
+- `backend/models` contains the SQLAlchemy models
+- `backend/services` contains auth, bootstrap, serialization, and job-support helpers
+- `backend/jobs` contains Celery task definitions
+- `backend/app.py` contains the backend runtime entrypoint
+- root `app.py` and `celery_worker.py` are thin launchers for simple local commands
+
 ## Run Locally
 
 ```bash

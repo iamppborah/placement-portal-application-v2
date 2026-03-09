@@ -1,4 +1,4 @@
-from project_settings import AppSettings
+from backend.project_settings import AppSettings
 
 
 class Config:

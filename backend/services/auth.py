@@ -2,8 +2,8 @@ from functools import wraps
 
 from flask import g, jsonify, session
 
-from extensions import db
-from models import AccountStatus, ApprovalStatus, User, UserRole
+from backend.extensions import db
+from backend.models import AccountStatus, ApprovalStatus, User, UserRole
 
 
 SESSION_USER_ID_KEY = "auth_user_id"

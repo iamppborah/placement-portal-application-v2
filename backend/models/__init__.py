@@ -5,7 +5,7 @@ from enum import Enum
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from extensions import db
+from backend.extensions import db
 
 
 def utc_now() -> datetime:

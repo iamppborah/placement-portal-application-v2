@@ -1,7 +1,7 @@
 from flask import current_app
 
-from extensions import db
-from models import AccountStatus, ApprovalStatus, User, UserRole
+from backend.extensions import db
+from backend.models import AccountStatus, ApprovalStatus, User, UserRole
 
 
 def bootstrap_database() -> None:

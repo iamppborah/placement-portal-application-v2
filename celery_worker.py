@@ -1,6 +1,4 @@
-from app_factory import create_app
-from celery_app import celery_app, init_celery
+from backend.celery_worker import celery_app, flask_app
 
 
-flask_app = create_app()
-init_celery(flask_app)
+__all__ = ["celery_app", "flask_app"]

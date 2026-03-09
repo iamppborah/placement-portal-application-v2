@@ -1,7 +1,7 @@
 from datetime import date
 
-from extensions import db
-from models import AccountStatus, Application, ApplicationStatus, ApprovalStatus, DriveStatus, PlacementDrive, User
+from backend.extensions import db
+from backend.models import AccountStatus, Application, ApplicationStatus, ApprovalStatus, DriveStatus, PlacementDrive, User
 
 
 def login(client, role, email, password):

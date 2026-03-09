@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from extensions import db
-from models import (
+from backend.extensions import db
+from backend.models import (
     ArtifactStatus,
     ArtifactType,
     GeneratedArtifact,

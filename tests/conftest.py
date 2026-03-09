@@ -7,9 +7,9 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from app_factory import create_app
-from extensions import db
-from services.bootstrap import bootstrap_database
+from backend.app_factory import create_app
+from backend.extensions import db
+from backend.services.bootstrap import bootstrap_database
 
 
 def build_test_config(tmp_path):

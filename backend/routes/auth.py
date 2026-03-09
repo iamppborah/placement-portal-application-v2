@@ -2,10 +2,10 @@ from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, jsonify, request
 
-from models import AccountStatus, ApprovalStatus, StudentProfile, User, UserRole
-from services.auth import current_user, login_user, logout_user
-from services.serializers import serialize_user
-from extensions import db
+from backend.models import AccountStatus, ApprovalStatus, StudentProfile, User, UserRole
+from backend.services.auth import current_user, login_user, logout_user
+from backend.services.serializers import serialize_user
+from backend.extensions import db
 
 
 auth_api = Blueprint("auth_api", __name__, url_prefix="/api/auth")
@@ -144,7 +144,7 @@ def register_company():
     if User.query.filter_by(email=email).first() is not None:
         return jsonify({"error": "Email is already registered."}), 409
 
-    from models import CompanyProfile
+    from backend.models import CompanyProfile
 
     if CompanyProfile.query.filter_by(company_name=company_name).first() is not None:
         return jsonify({"error": "Company name is already registered."}), 409

@@ -1,12 +1,18 @@
 from pathlib import Path
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 
 class AppSettings:
     APP_NAME = "Placement Portal Application V2"
     API_PREFIX = "/api"
+
+    BACKEND_DIR = BASE_DIR / "backend"
+    FRONTEND_DIR = BASE_DIR / "frontend"
+    FRONTEND_SRC_DIR = FRONTEND_DIR / "src"
+    TEMPLATES_DIR = FRONTEND_DIR / "templates"
+    STATIC_DIR = FRONTEND_SRC_DIR
 
     SECRET_KEY = "dev-secret-key-change-me"
 

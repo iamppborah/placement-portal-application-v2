@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
-from celery_app import celery_app
-from project_settings import AppSettings
+from backend.celery_app import celery_app
+from backend.project_settings import AppSettings
 
 
 def login(client, role, email, password):

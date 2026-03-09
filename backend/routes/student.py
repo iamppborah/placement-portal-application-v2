@@ -7,8 +7,8 @@ from pathlib import Path
 from flask import Blueprint, g, jsonify, request, send_file
 from sqlalchemy.orm import joinedload
 
-from extensions import db
-from models import (
+from backend.extensions import db
+from backend.models import (
     AccountStatus,
     Application,
     ApplicationStatus,
@@ -23,8 +23,8 @@ from models import (
     User,
     UserRole,
 )
-from services.auth import api_login_required
-from services.serializers import (
+from backend.services.auth import api_login_required
+from backend.services.serializers import (
     serialize_application,
     serialize_drive,
     serialize_generated_artifact,
@@ -199,7 +199,7 @@ def download_offer_letter(application_id: int):
 @student_api.post("/exports/applications")
 @api_login_required(UserRole.STUDENT)
 def trigger_student_application_export():
-    from jobs.tasks import export_student_application_history
+    from backend.jobs.tasks import export_student_application_history
 
     result = export_student_application_history.delay(g.current_user.id)
     return jsonify({"message": "Application export job triggered.", "task_id": result.id}), 202
