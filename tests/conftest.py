@@ -1,7 +1,9 @@
 import sys
 from pathlib import Path
+from threading import Thread
 
 import pytest
+from werkzeug.serving import make_server
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
@@ -10,6 +12,15 @@ if str(ROOT_DIR) not in sys.path:
 from backend.app_factory import create_app
 from backend.extensions import db
 from backend.services.bootstrap import bootstrap_database
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--headed",
+        action="store_true",
+        default=False,
+        help="Run browser UI tests in headed mode.",
+    )
 
 
 def build_test_config(tmp_path):
@@ -66,3 +77,47 @@ def app(tmp_path):
 @pytest.fixture()
 def client(app):
     return app.test_client()
+
+
+@pytest.fixture()
+def live_server(app):
+    server = make_server("127.0.0.1", 0, app, threaded=True)
+    port = server.socket.getsockname()[1]
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    try:
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+
+
+@pytest.fixture(scope="session")
+def playwright_driver():
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as driver:
+        yield driver
+
+
+@pytest.fixture()
+def browser(playwright_driver, pytestconfig):
+    browser = playwright_driver.chromium.launch(
+        headless=not pytestconfig.getoption("--headed"),
+        args=["--no-sandbox"],
+    )
+    try:
+        yield browser
+    finally:
+        browser.close()
+
+
+@pytest.fixture()
+def page(browser, live_server):
+    context = browser.new_context(base_url=live_server, accept_downloads=True)
+    page = context.new_page()
+    page.set_default_timeout(10000)
+    try:
+        yield page
+    finally:
+        context.close()

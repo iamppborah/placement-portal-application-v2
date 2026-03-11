@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Placement Portal Application V2 Report</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 12mm 12mm;
+      }
+
+      body {
+        font-family: "Helvetica Neue", Arial, sans-serif;
+        font-size: 10.2pt;
+        line-height: 1.3;
+        color: #0f172a;
+        margin: 0;
+        orphans: 3;
+        widows: 3;
+      }
+
+      h1, h2, h3 {
+        margin: 0 0 6px;
+        color: #111827;
+      }
+
+      h1 {
+        font-size: 17pt;
+      }
+
+      h2 {
+        font-size: 12.5pt;
+        margin-top: 8px;
+        border-bottom: 1px solid #cbd5e1;
+        padding-bottom: 2px;
+        break-after: avoid-page;
+        page-break-after: avoid;
+      }
+
+      p {
+        margin: 3px 0;
+      }
+
+      ul {
+        margin: 5px 0 0 16px;
+        padding: 0;
+      }
+
+      li {
+        margin: 1px 0;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 5px;
+      }
+
+      thead {
+        display: table-header-group;
+      }
+
+      tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      th, td {
+        border: 1px solid #cbd5e1;
+        padding: 4px 5px;
+        vertical-align: top;
+        text-align: left;
+      }
+
+      th {
+        background: #f8fafc;
+      }
+
+      .lead {
+        color: #475569;
+        margin-top: 2px;
+      }
+
+      .meta {
+        margin-top: 5px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .meta td:first-child {
+        width: 30%;
+        font-weight: 600;
+      }
+
+      .small {
+        font-size: 9.5pt;
+        color: #475569;
+      }
+
+      .diagram {
+        width: 100%;
+        margin-top: 5px;
+        border: 1px solid #cbd5e1;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .report-section {
+        margin-top: 8px;
+      }
+
+      .report-section.tight {
+        break-inside: avoid-page;
+        page-break-inside: avoid;
+      }
+
+      .section-intro {
+        break-after: avoid-page;
+        page-break-after: avoid;
+      }
+
+      .section-list {
+        margin-top: 4px;
+      }
+
+      .section-list li + li {
+        margin-top: 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Placement Portal Application V2</h1>
+      <p class="lead">
+        Project report for the IITM App Dev II Placement Portal Application. The system replaces spreadsheet and email based placement handling with role-based workflows for admin, company, and student users.
+      </p>
+    </header>
+
+    <section class="report-section tight">
+      <h2>1. Student Details</h2>
+      <table class="meta">
+        <tr><td>Name</td><td>Prasurjya Pran Borah</td></tr>
+        <tr><td>Roll Number</td><td>21f2000972</td></tr>
+        <tr><td>Email</td><td>21f2000972@ds.study.iitm.ac.in</td></tr>
+        <tr><td>Project Title</td><td>Placement Portal Application V2</td></tr>
+      </table>
+    </section>
+
+    <section class="report-section">
+      <h2>2. Problem Statement and Approach</h2>
+      <p class="section-intro">The project objective is to build a Flask and Vue based placement portal that supports three roles: Admin, Company, and Student. The application manages company onboarding, drive approvals, student applications, interview scheduling, application status updates, placement history, asynchronous reporting jobs, and cached dashboard reads using SQLite, Redis, and Celery.</p>
+      <p>The implementation was kept intentionally simple and explainable. The backend uses Flask blueprints, SQLAlchemy models, session-based authentication, Redis-backed caching, and Celery tasks; the frontend uses Vue in CDN mode with Bootstrap for a lightweight dashboard shell. The codebase is split cleanly into frontend and backend folders so the overall structure remains easy to justify during viva.</p>
+    </section>
+
+    <section class="report-section tight">
+      <h2>3. AI/LLM Declaration</h2>
+      <p class="section-intro">
+        AI/LLM assistance was used during development in the form of coding assistance, refactoring help, test generation, and report/documentation drafting. The main tool used for this support was GPT-5 class coding assistant.
+      </p>
+      <p>
+        Approximate extent of use in the final submission is <strong>45%</strong>. The assistance was concentrated around API/component drafting, test generation, refactoring help, and documentation polish. Final integration decisions, local execution checks, debugging, workflow verification, and submission packaging were validated against the running project and automated test results.
+      </p>
+    </section>
+
+    <section class="report-section">
+      <h2>4. Technologies and Libraries Used</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Technology</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+              <td>Flask</td>
+              <td>Main backend framework for routing, request handling, and JSON responses.</td>
+          </tr>
+          <tr>
+              <td>Flask-SQLAlchemy / SQLAlchemy</td>
+              <td>Data models, relationships, enums, and programmatic database creation.</td>
+          </tr>
+          <tr>
+              <td>SQLite</td>
+              <td>Required local relational database for the project.</td>
+          </tr>
+          <tr>
+              <td>Vue 3 (CDN mode)</td>
+              <td>Frontend shell for role-based dashboards without adding a separate build system.</td>
+          </tr>
+          <tr>
+              <td>Bootstrap 5</td>
+              <td>Lightweight responsive UI scaffolding for the single-page dashboard shell.</td>
+          </tr>
+          <tr>
+              <td>Redis</td>
+              <td>Caching layer for search-heavy and listing-heavy dashboard reads.</td>
+          </tr>
+          <tr>
+              <td>Celery</td>
+              <td>Background jobs for reminders, monthly reports, and CSV export workflows.</td>
+          </tr>
+          <tr>
+              <td>pytest</td>
+              <td>Automated backend and integration testing across milestone flows.</td>
+          </tr>
+          <tr>
+              <td>uv</td>
+              <td>Dependency and environment management for predictable local startup.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="report-section">
+      <h2>5. Database Schema and ER Diagram</h2>
+      <p class="section-intro">The schema is centered on a shared User table with role-specific profile tables for students and companies. Placement drives are created by company users, students apply to drives, interview schedules are tracked separately, and final outcomes are preserved in a dedicated placement table so that history remains available even after later status changes.</p>
+      <ul class="section-list">
+          <li>User: authentication, role, approval status, and account lifecycle state.</li>
+          <li>StudentProfile: academic information, skills, experience summary, and resume reference.</li>
+          <li>CompanyProfile: company metadata, HR contact details, and recruiter-facing profile fields.</li>
+          <li>PlacementDrive: job posting details, eligibility, deadline, package, location, and status.</li>
+          <li>Application: student-drive mapping, application timeline, status, and review feedback.</li>
+          <li>InterviewSchedule: scheduled interview metadata stored as a one-to-one extension of an application.</li>
+          <li>Placement: durable final placement history linked back to the application record.</li>
+          <li>GeneratedArtifact and NotificationLog: background-job outputs such as monthly reports, exports, and alerts.</li>
+      </ul>
+      <img class="diagram" src="placement_portal_er_diagram.svg" alt="Placement Portal ER Diagram">
+      <p class="small">Key constraints: unique user emails, unique student identifiers, unique company names, and a unique (student_id, drive_id) application constraint to prevent duplicate applications.</p>
+    </section>
+
+    <section class="report-section">
+      <h2>6. API Resource Endpoints</h2>
+      <p class="section-intro">The project follows an API-first design. The backend exposes JSON endpoints for authentication, admin actions, company workflows, student workflows, and background job triggers, while the frontend consumes these resources from a single Vue entry shell. The submission ZIP includes api.yaml as a concise OpenAPI-style reference for the main resources and request shapes.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Endpoint</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+              <td>/api/auth/login</td>
+              <td>Role-aware login for admin, company, and student sessions.</td>
+          </tr>
+          <tr>
+              <td>/api/admin/dashboard</td>
+              <td>Admin search, approvals, account control, placements, and reports overview.</td>
+          </tr>
+          <tr>
+              <td>/api/company/drives</td>
+              <td>Company drive creation and drive-management resource.</td>
+          </tr>
+          <tr>
+              <td>/api/company/applications/{application_id}/status</td>
+              <td>Applicant progression across shortlist, interview, reject, and place decisions.</td>
+          </tr>
+          <tr>
+              <td>/api/student/dashboard</td>
+              <td>Student dashboard with cached job listings, applications, placements, and notifications.</td>
+          </tr>
+          <tr>
+              <td>/api/admin/jobs/run-monthly-report</td>
+              <td>Manual trigger endpoint for the monthly admin report job.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="report-section">
+      <h2>7. Architecture and Implemented Features</h2>
+      <p class="section-intro">The application uses a small split structure. backend/app.py and backend/app_factory.py bootstrap the Flask API, backend/routes contains the route groups for auth, admin, company, student, and utility flows, backend/models defines the schema and enums, backend/services contains auth, serializer, cache, bootstrap, and job-support helpers, backend/jobs contains Celery tasks, and frontend/templates plus frontend/src contain the Vue entry shell served by Flask.</p>
+      <ul class="section-list">
+          <li>Pre-seeded admin account with a separate admin login flow.</li>
+          <li>Company registration with pending / rejected approval handling before dashboard access.</li>
+          <li>Admin dashboard for search, approvals, account-status control, placement visibility, and job triggers.</li>
+          <li>Company dashboard for profile updates, drive management, applicant review, interview scheduling, placement decisions, and exports.</li>
+          <li>Student dashboard for profile updates, cached job discovery, applications, notifications, and offer download flow.</li>
+          <li>Placement tracking through statuses such as Applied, Shortlisted, Interview, Rejected, Offered, and Placed.</li>
+          <li>Redis caching for high-read dashboard slices and Celery jobs for reminders, monthly reports, and CSV exports.</li>
+          <li>Automated backend and integration tests covering the main milestone workflows.</li>
+      </ul>
+    </section>
+
+    <section class="report-section tight">
+      <h2>8. Video Link</h2>
+      <p><a href="https://drive.google.com/drive/folders/1CZgN1TOUxKWXWaYx5Llt3z182-3VQ4XM?usp=sharing">https://drive.google.com/drive/folders/1CZgN1TOUxKWXWaYx5Llt3z182-3VQ4XM?usp=sharing</a></p>
+    </section>
+  </body>
+</html>

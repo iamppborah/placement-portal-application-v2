@@ -7,7 +7,18 @@ from celery.schedules import crontab
 celery_app = Celery("placement_portal_application_v2")
 
 
+class FlaskTask(Task):
+    def __call__(self, *args, **kwargs):
+        flask_app = getattr(celery_app, "flask_app", None)
+        if flask_app is None:
+            raise RuntimeError("Celery Flask app is not initialized.")
+
+        with flask_app.app_context():
+            return self.run(*args, **kwargs)
+
+
 def init_celery(flask_app) -> Celery:
+    celery_app.flask_app = flask_app
     celery_app.conf.update(
         broker_url=flask_app.config["CELERY_BROKER_URL"],
         result_backend=flask_app.config["CELERY_RESULT_BACKEND"],
@@ -32,11 +43,6 @@ def init_celery(flask_app) -> Celery:
             },
         },
     )
-
-    class FlaskTask(Task):
-        def __call__(self, *args, **kwargs):
-            with flask_app.app_context():
-                return self.run(*args, **kwargs)
 
     celery_app.Task = FlaskTask
     celery_app.set_default()

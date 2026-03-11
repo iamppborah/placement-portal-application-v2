@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>$project_title Report</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 12mm 12mm;
+      }
+
+      body {
+        font-family: "Helvetica Neue", Arial, sans-serif;
+        font-size: 10.2pt;
+        line-height: 1.3;
+        color: #0f172a;
+        margin: 0;
+        orphans: 3;
+        widows: 3;
+      }
+
+      h1, h2, h3 {
+        margin: 0 0 6px;
+        color: #111827;
+      }
+
+      h1 {
+        font-size: 17pt;
+      }
+
+      h2 {
+        font-size: 12.5pt;
+        margin-top: 8px;
+        border-bottom: 1px solid #cbd5e1;
+        padding-bottom: 2px;
+        break-after: avoid-page;
+        page-break-after: avoid;
+      }
+
+      p {
+        margin: 3px 0;
+      }
+
+      ul {
+        margin: 5px 0 0 16px;
+        padding: 0;
+      }
+
+      li {
+        margin: 1px 0;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 5px;
+      }
+
+      thead {
+        display: table-header-group;
+      }
+
+      tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      th, td {
+        border: 1px solid #cbd5e1;
+        padding: 4px 5px;
+        vertical-align: top;
+        text-align: left;
+      }
+
+      th {
+        background: #f8fafc;
+      }
+
+      .lead {
+        color: #475569;
+        margin-top: 2px;
+      }
+
+      .meta {
+        margin-top: 5px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .meta td:first-child {
+        width: 30%;
+        font-weight: 600;
+      }
+
+      .small {
+        font-size: 9.5pt;
+        color: #475569;
+      }
+
+      .diagram {
+        width: 100%;
+        margin-top: 5px;
+        border: 1px solid #cbd5e1;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .report-section {
+        margin-top: 8px;
+      }
+
+      .report-section.tight {
+        break-inside: avoid-page;
+        page-break-inside: avoid;
+      }
+
+      .section-intro {
+        break-after: avoid-page;
+        page-break-after: avoid;
+      }
+
+      .section-list {
+        margin-top: 4px;
+      }
+
+      .section-list li + li {
+        margin-top: 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>$project_title</h1>
+      <p class="lead">
+        Project report for the IITM App Dev II Placement Portal Application. The system replaces spreadsheet and email based placement handling with role-based workflows for admin, company, and student users.
+      </p>
+    </header>
+
+    <section class="report-section tight">
+      <h2>1. Student Details</h2>
+      <table class="meta">
+        <tr><td>Name</td><td>$student_name</td></tr>
+        <tr><td>Roll Number</td><td>$student_roll_number</td></tr>
+        <tr><td>Email</td><td>$student_email</td></tr>
+        <tr><td>Project Title</td><td>$project_title</td></tr>
+      </table>
+    </section>
+
+    <section class="report-section">
+      <h2>2. Problem Statement and Approach</h2>
+      <p class="section-intro">$problem_statement_intro</p>
+      <p>$problem_statement_body</p>
+    </section>
+
+    <section class="report-section tight">
+      <h2>3. AI/LLM Declaration</h2>
+      <p class="section-intro">
+        AI/LLM assistance was used during development in the form of coding assistance, refactoring help, test generation, and report/documentation drafting. The main tool used for this support was $ai_tool_name.
+      </p>
+      <p>
+        Approximate extent of use in the final submission is <strong>$ai_usage_percent</strong>. $ai_usage_summary
+      </p>
+    </section>
+
+    <section class="report-section">
+      <h2>4. Technologies and Libraries Used</h2>
+$technology_rows_markup
+    </section>
+
+    <section class="report-section">
+      <h2>5. Database Schema and ER Diagram</h2>
+      <p class="section-intro">$db_schema_intro</p>
+      <ul class="section-list">
+$db_schema_items_markup
+      </ul>
+      <img class="diagram" src="placement_portal_er_diagram.svg" alt="Placement Portal ER Diagram">
+      <p class="small">$db_schema_note</p>
+    </section>
+
+    <section class="report-section">
+      <h2>6. API Resource Endpoints</h2>
+      <p class="section-intro">$api_endpoints_intro</p>
+$api_rows_markup
+    </section>
+
+    <section class="report-section">
+      <h2>7. Architecture and Implemented Features</h2>
+      <p class="section-intro">$architecture_intro</p>
+      <ul class="section-list">
+$architecture_items_markup
+      </ul>
+    </section>
+
+    <section class="report-section tight">
+      <h2>8. Video Link</h2>
+      $video_link_markup
+    </section>
+  </body>
+</html>

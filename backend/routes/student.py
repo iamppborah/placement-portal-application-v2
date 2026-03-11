@@ -336,7 +336,7 @@ def load_student_placements(student_id: int) -> list[Placement]:
 
 
 def parse_optional_int(value, field_label):
-    text = (value or "").strip()
+    text = str(value).strip() if value is not None else ""
     if not text:
         return None
     try:
@@ -346,7 +346,7 @@ def parse_optional_int(value, field_label):
 
 
 def parse_optional_decimal(value, field_label):
-    text = (value or "").strip()
+    text = str(value).strip() if value is not None else ""
     if not text:
         return None
     try:

@@ -1,0 +1,193 @@
+openapi: 3.0.3
+info:
+  title: Placement Portal Application V2 API
+  version: "1.0.0"
+  description: Core API surface for the MAD-II placement portal submission.
+servers:
+  - url: http://127.0.0.1:8001
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Application is reachable
+  /api/auth/me:
+    get:
+      summary: Fetch current session state
+      responses:
+        "200":
+          description: Authentication state returned
+  /api/auth/login:
+    post:
+      summary: Login for admin, company, or student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Logged in successfully
+        "401":
+          description: Invalid credentials
+        "403":
+          description: Role or approval restriction failed
+  /api/auth/logout:
+    post:
+      summary: Logout current session
+      responses:
+        "200":
+          description: Logged out
+  /api/auth/register/student:
+    post:
+      summary: Self-register a student
+      responses:
+        "201":
+          description: Student registration created
+  /api/auth/register/company:
+    post:
+      summary: Register a company profile pending admin approval
+      responses:
+        "201":
+          description: Company registration created
+  /api/admin/dashboard:
+    get:
+      summary: Admin dashboard with search, counts, applications, reports, and placements
+      parameters:
+        - in: query
+          name: student_q
+          schema:
+            type: string
+        - in: query
+          name: company_q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Admin dashboard payload
+  /api/admin/companies/{user_id}/approval:
+    post:
+      summary: Approve or reject a company
+      responses:
+        "200":
+          description: Company approval updated
+  /api/admin/users/{user_id}/account-status:
+    post:
+      summary: Activate, deactivate, or blacklist a student/company account
+      responses:
+        "200":
+          description: Account status updated
+  /api/admin/drives/{drive_id}/status:
+    post:
+      summary: Approve, close, or reject a placement drive
+      responses:
+        "200":
+          description: Drive status updated
+  /api/admin/jobs/run-daily-reminders:
+    post:
+      summary: Trigger the daily reminder job
+      responses:
+        "202":
+          description: Background job queued
+  /api/admin/jobs/run-monthly-report:
+    post:
+      summary: Trigger the monthly admin report job
+      responses:
+        "202":
+          description: Background job queued
+  /api/company/dashboard:
+    get:
+      summary: Company dashboard with drives, applications, placements, notifications, and exports
+      responses:
+        "200":
+          description: Company dashboard payload
+  /api/company/drives:
+    post:
+      summary: Create a placement drive
+      responses:
+        "201":
+          description: Drive created in pending state
+  /api/company/drives/{drive_id}/status:
+    post:
+      summary: Close or reopen a drive
+      responses:
+        "200":
+          description: Drive status updated
+  /api/company/applications/{application_id}/status:
+    post:
+      summary: Shortlist, offer, place, or reject an application
+      responses:
+        "200":
+          description: Application status updated
+  /api/company/applications/{application_id}/interview-schedule:
+    post:
+      summary: Create or update an interview schedule
+      responses:
+        "200":
+          description: Interview schedule saved
+  /api/company/exports/history:
+    post:
+      summary: Trigger asynchronous company-history export
+      responses:
+        "202":
+          description: Export job queued
+  /api/student/dashboard:
+    get:
+      summary: Student dashboard with cached job listings, applications, placements, notifications, and exports
+      parameters:
+        - in: query
+          name: company_q
+          schema:
+            type: string
+        - in: query
+          name: title_q
+          schema:
+            type: string
+        - in: query
+          name: skill_q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Student dashboard payload
+  /api/student/profile:
+    post:
+      summary: Update student profile fields
+      responses:
+        "200":
+          description: Profile updated
+  /api/student/applications:
+    post:
+      summary: Apply to an approved placement drive
+      responses:
+        "201":
+          description: Application created
+        "409":
+          description: Duplicate application prevented
+  /api/student/applications/{application_id}/offer-letter:
+    get:
+      summary: Download a dummy offer letter or placement confirmation
+      responses:
+        "200":
+          description: Offer artifact downloaded
+  /api/student/exports/applications:
+    post:
+      summary: Trigger asynchronous student application export
+      responses:
+        "202":
+          description: Export job queued
+components:
+  schemas:
+    LoginRequest:
+      type: object
+      required: [role, email, password]
+      properties:
+        role:
+          type: string
+          enum: [admin, company, student]
+        email:
+          type: string
+        password:
+          type: string
